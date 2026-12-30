@@ -52,8 +52,10 @@ export function Shell() {
         </p>
         <nav aria-label="Rodapé">
           <Link to="/historia">História</Link>
+          <Link to="/livro">Livro da genealogia</Link>
           <Link to="/registros">Registros</Link>
           <Link to="/locais">Locais</Link>
+          <Link to="/aniversarios">Aniversários</Link>
           <Link to="/arquivos">Arquivos</Link>
           <Link to="/associacao">Associação e doações</Link>
           <Link to="/participar">Participar</Link>

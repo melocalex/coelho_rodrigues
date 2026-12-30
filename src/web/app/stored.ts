@@ -48,10 +48,15 @@ export function createStore<T>(key: string, schema: z.ZodType<T>): Store<T> {
 }
 
 const me = createStore('cr.eu', pinSchema);
+const chapter = createStore('cr.livro', z.number());
 const recent = createStore('cr.recentes', z.array(pinSchema));
 
 export const useMe = (): Pin | null => useSyncExternalStore(me.subscribe, me.read);
 export const setMe = me.write;
+
+/** O último capítulo aberto do livro. */
+export const useChapter = (): number | null => useSyncExternalStore(chapter.subscribe, chapter.read);
+export const setChapter = chapter.write;
 
 export const useRecent = (): Pin[] | null => useSyncExternalStore(recent.subscribe, recent.read);
 export function remember(pin: Pin): void {

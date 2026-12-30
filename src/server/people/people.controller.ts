@@ -1,8 +1,9 @@
 import { Controller, Get, Inject, Param, ParseIntPipe, Query } from '@nestjs/common';
-import { matchQuerySchema, monthQuerySchema, searchQuerySchema } from '../../shared/contracts.js';
+import { anniversaryQuerySchema, matchQuerySchema, searchQuerySchema } from '../../shared/contracts.js';
 import { notFound } from '../common/errors.js';
 import { parse } from '../common/parse.js';
 import { AncestryService } from './ancestry.service.js';
+import { AnniversariesService } from './anniversaries.service.js';
 import { PeopleService } from './people.service.js';
 
 /** Avós, bisavós, trisavós e tetravós, como na árvore do site antigo. */
@@ -13,6 +14,7 @@ export class PeopleController {
   constructor(
     @Inject(PeopleService) private readonly people: PeopleService,
     @Inject(AncestryService) private readonly ancestry: AncestryService,
+    @Inject(AnniversariesService) private readonly anniversaries: AnniversariesService,
   ) {}
 
   @Get('people')
@@ -43,7 +45,7 @@ export class PeopleController {
   }
 
   @Get('anniversaries')
-  anniversaries(@Query() query: unknown) {
-    return this.people.anniversaries(parse(monthQuerySchema, query).month);
+  anniversariesOf(@Query() query: unknown) {
+    return this.anniversaries.find(parse(anniversaryQuerySchema, query));
   }
 }

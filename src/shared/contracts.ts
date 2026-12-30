@@ -40,6 +40,8 @@ export type Evidence = z.infer<typeof evidenceSchema>;
 
 export const personDetailSchema = personSummarySchema.extend({
   familySearchId: z.string().nullable(),
+  /** “69 anos” ou “cerca de 53 anos”. Só de quem já faleceu. */
+  age: z.string().nullable(),
   notes: z.string().nullable(),
   facts: z.array(
     z.object({
@@ -67,10 +69,10 @@ export const personDetailSchema = personSummarySchema.extend({
 });
 export type PersonDetail = z.infer<typeof personDetailSchema>;
 
-export const SEARCH_FIELDS = { nome: 'Nome ou número', lugar: 'Lugar', profissao: 'Profissão', familysearch: 'FamilySearch' } as const;
+export const SEARCH_FIELDS = { nome: 'Nome ou número', inicio: 'Início do nome', lugar: 'Lugar', profissao: 'Profissão', notas: 'Notas', familysearch: 'FamilySearch' } as const;
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(80),
-  field: z.enum(['nome', 'lugar', 'profissao', 'familysearch']).default('nome'),
+  field: z.enum(['nome', 'inicio', 'lugar', 'profissao', 'notas', 'familysearch']).default('nome'),
   cursor: id.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -103,8 +105,16 @@ export type Kinship = z.infer<typeof kinshipSchema>;
 
 export const anniversariesSchema = z.object({
   items: z.array(z.object({ person: personSummarySchema, day: z.number(), kind: z.enum(['nascimento', 'falecimento']), year: z.number() })),
+  /** Os dias do mês que têm alguém. */
+  days: z.array(z.number()),
+  next: z.string().nullable(),
 });
-export const monthQuerySchema = z.object({ month: z.coerce.number().int().min(1).max(12) });
+export const anniversaryQuerySchema = z.object({
+  month: z.coerce.number().int().min(1).max(12),
+  day: z.coerce.number().int().min(1).max(31).optional(),
+  cursor: z.string().regex(/^\d{4}-\d{2}-\d{2}_(nascimento|falecimento)_\d{1,9}$/).optional(),
+});
+export type AnniversaryQuery = z.infer<typeof anniversaryQuerySchema>;
 
 export const recordQuerySchema = z.object({
   q: z.string().trim().max(80).default(''),

@@ -7,6 +7,7 @@ import { remember, setMe, useMe } from '../../app/stored';
 import { ExternalLink } from '../../ui/external-link';
 import { Icon } from '../../ui/icon';
 import { Badges, PersonLink } from '../../ui/person';
+import { PrintButton } from '../../ui/print-button';
 import { Restored } from '../../ui/restored';
 import { Loaded } from '../../ui/states';
 import { useTitle } from '../../ui/use-title';
@@ -34,6 +35,7 @@ function Profile({ person }: { person: PersonDetail }) {
             <p>
               {person.nickname && <>Conhecido por {person.nickname}. </>}
               {person.lifespan}
+              {person.age && `. Viveu ${person.age}`}
             </p>
             <p className="meta">
               <span>Nº {person.id}</span>
@@ -70,6 +72,7 @@ function Profile({ person }: { person: PersonDetail }) {
 
 function Actions({ person }: { person: PersonDetail }) {
   const me = useMe();
+  const generation = person.lineage.length;
   const message = `${person.name} na árvore da família Coelho Rodrigues: ${window.location.origin}/pessoa/${person.id}`;
   return (
     <ul className="toolbar">
@@ -80,9 +83,16 @@ function Actions({ person }: { person: PersonDetail }) {
       </li>
       <li>
         <ExternalLink href={`https://wa.me/?text=${encodeURIComponent(message)}`}>
-          <Icon name="share" /> WhatsApp
+          <Icon name="share" /> Mandar no WhatsApp
         </ExternalLink>
       </li>
+      {generation > 1 && (
+        <li>
+          <a href="#vinculo">
+            <Icon name="link" /> Vínculo com Valério
+          </a>
+        </li>
+      )}
       {me?.id !== person.id && (
         <li>
           <button type="button" onClick={() => setMe({ id: person.id, name: person.name })}>
@@ -102,6 +112,9 @@ function Actions({ person }: { person: PersonDetail }) {
           </a>
         </li>
       )}
+      <li>
+        <PrintButton />
+      </li>
     </ul>
   );
 }

@@ -26,6 +26,8 @@ const people = [...historicPeople, ...samplePeople].map((person) => ({
   ...person,
   searchName: normalize(`${person.name} ${person.nickname ?? ''}`),
   searchPlace: normalize([person.birthPlace, person.deathPlace].filter(Boolean).join(' | ')),
+  searchOccupation: normalize(person.occupation ?? ''),
+  searchNotes: normalize(person.notes ?? ''),
 }));
 
 await prisma.$transaction([

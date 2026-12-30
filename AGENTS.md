@@ -74,13 +74,22 @@ Regras:
 - O banco guarda só a seção editada (`SiteText`). A tela lê com `useTexts`.
 - Mudou os campos de uma seção? O texto salvo que não serve mais dá lugar ao de fábrica. Migre-o antes.
 
+## Livro da genealogia
+
+- O livro que abre o site da ADVC fica em `/livro`. O índice está na capa.
+- O repositório é público e guarda só títulos e resumos nossos, em `src/shared/book.ts`. O texto completo é da ADVC.
+- `scripts/importar-livro.mjs` traz o texto do site dela para o banco. Rode só com a autorização da ADVC.
+- O script deixa de fora a lista de pessoas com resultado de DNA. Resultado de DNA é dado sensível na LGPD.
+- `GET /v1/texts` não leva o livro, para não pesar na abertura de cada página.
+
 ## Banco
 
 1. Toda lista tem limite e pagina por cursor.
 2. Nenhuma consulta dentro de laço. Leia em lote com `IN`, join ou CTE recursiva com teto de profundidade.
 3. Transação nunca contém chamada de rede.
 4. Índice em tabela que já tem dados usa `CREATE INDEX CONCURRENTLY`, sozinho na migration.
-5. Consulta nova em tabela grande leva o `EXPLAIN` no pull request.
+5. Busca por texto usa coluna `search…`, sem acento e em minúsculas, com índice `pg_trgm`. O banco tem locale `C`: `ILIKE` não casa “Ã” com “ã”.
+6. Consulta nova em tabela grande leva o `EXPLAIN` no pull request.
 
 ## Tela
 

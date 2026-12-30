@@ -10,8 +10,10 @@ import { useTitle } from '../../ui/use-title';
 
 const HINTS: Record<string, string> = {
   nome: 'Acentos não fazem diferença. O número antigo da pessoa também funciona.',
+  inicio: 'Só nomes que começam assim. Exemplo: Valério Coelho.',
+  notas: 'Procura uma palavra na história de cada pessoa. Exemplo: fazenda.',
   lugar: 'Procura no lugar de nascimento e de falecimento.',
-  profissao: 'Exemplos: tropeiro, professora, parteira.',
+  profissao: 'Exemplos: tropeiro, professora, padre, freira.',
   familysearch: 'Digite o código completo, como LJRP-L7R.',
 };
 

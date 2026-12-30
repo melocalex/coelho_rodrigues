@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CONTACT_SUBJECTS, contactSubmissionSchema } from '../../../shared/contracts';
 import { api, ApiError } from '../../app/api';
+import { ExternalLink } from '../../ui/external-link';
 import { useTitle } from '../../ui/use-title';
 import { ContactFields, emptyContact } from './contact';
 import { Choice, TextArea } from './fields';
@@ -35,6 +36,18 @@ export function ContactPage() {
   return (
     <div className="page narrow">
       <h1>Fale conosco</h1>
+      <details className="notice">
+        <summary>O que a equipe não faz</summary>
+        <ul className="plain">
+          <li>Pesquisa genealógica para outras pessoas.</li>
+          <li>Origem ou significado de nomes e sobrenomes.</li>
+          <li>Busca de pessoas ou de famílias.</li>
+          <li>Entrega de dados sobre quem está no site.</li>
+        </ul>
+        <p>
+          Quer aprender a pesquisar? Visite o <ExternalLink href="http://www.cbg.org.br/novo/">Colégio Brasileiro de Genealogia</ExternalLink>.
+        </p>
+      </details>
       <form
         noValidate
         onSubmit={(event) => {
@@ -57,7 +70,7 @@ export function ContactPage() {
         </div>
       </form>
       <p className="hint">
-        Prefere e-mail? Escreva para <a href="mailto:faleconosco@coelhorodrigues.ong.br">faleconosco@coelhorodrigues.ong.br</a>.
+        Prefere e-mail? Escreva para <a href="mailto:faleconosco@coelhorodrigues.ong.br">faleconosco@coelhorodrigues.ong.br</a>. Para incluir a família, <a href="mailto:parente@coelhorodrigues.ong.br">parente@coelhorodrigues.ong.br</a>. Para corrigir um dado, <a href="mailto:corrigir@coelhorodrigues.ong.br">corrigir@coelhorodrigues.ong.br</a>.
       </p>
     </div>
   );

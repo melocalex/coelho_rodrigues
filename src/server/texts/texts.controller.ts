@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Inject, Param, Put, UseGuards } from '@nestjs/common';
-import { contentSchema, isSectionId, SECTION_IDS, sectionOf, type AnyContent, type SectionId } from '../../shared/texts.js';
+import { bookIndex, contentSchema, isSectionId, LIGHT_IDS, sectionOf, type AnyContent, type SectionId, type Texts } from '../../shared/texts.js';
 import { VolunteerGuard } from '../access/access.guard.js';
 import { notFound } from '../common/errors.js';
 import { parse } from '../common/parse.js';
@@ -9,17 +9,28 @@ import { PrismaService } from '../common/prisma.service.js';
 export class TextsController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  /** Todas as seções: a editada, se houver, ou a de fábrica. */
+  /** As seções leves: a editada, se houver, ou a de fábrica. */
   @Get()
   async all() {
-    const rows = await this.prisma.siteText.findMany({ take: SECTION_IDS.length * 2 });
+    const rows = await this.prisma.siteText.findMany({ where: { section: { in: LIGHT_IDS } } });
     const saved = new Map(rows.map((row) => [row.section, row.content]));
-    const entries = SECTION_IDS.map((id): [SectionId, AnyContent] => {
-      // Uma versão nova do site pode mudar os campos. O texto salvo que não serve mais dá lugar ao de fábrica.
-      const stored = contentSchema(id).safeParse(saved.get(id));
-      return [id, stored.success ? stored.data : sectionOf(id).defaults];
-    });
-    return Object.fromEntries(entries);
+    return Object.fromEntries(LIGHT_IDS.map((id) => [id, usable(id, saved.get(id))]));
+  }
+
+  /** Títulos, resumos e tempo de leitura do livro, sem o texto. */
+  @Get('livro/indice')
+  async index() {
+    const { items } = await this.one('livro');
+    // `usable` já conferiu os campos com o contrato da seção.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    return bookIndex(items as Texts['livro']['items']);
+  }
+
+  @Get(':section')
+  async one(@Param('section') section: string): Promise<AnyContent> {
+    const id = known(section);
+    const row = await this.prisma.siteText.findUnique({ where: { section: id } });
+    return usable(id, row?.content);
   }
 
   @Put(':section')
@@ -38,6 +49,12 @@ export class TextsController {
     await this.prisma.siteText.deleteMany({ where: { section: known(section) } });
     return { done: true };
   }
+}
+
+/** Uma versão nova do site pode mudar os campos. O texto salvo que não serve mais dá lugar ao de fábrica. */
+function usable(id: SectionId, saved: unknown): AnyContent {
+  const stored = contentSchema(id).safeParse(saved);
+  return stored.success ? stored.data : sectionOf(id).defaults;
 }
 
 function known(section: string): SectionId {

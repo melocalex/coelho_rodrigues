@@ -19,6 +19,12 @@ export function AssociationPage() {
           {text}
         </p>
       ))}
+      <ul className="plain">
+        {paragraphs(fields.objetivos).map((text) => (
+          <li key={text}>{text}</li>
+        ))}
+      </ul>
+      <p className="hint">{fields.endereco}</p>
       <p className="actions">
         <Link className="button" to="/participar/associar">
           Quero me associar

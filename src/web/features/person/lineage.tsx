@@ -5,7 +5,7 @@ import { PersonLink } from '../../ui/person';
 export function Lineage({ person }: { person: PersonDetail }) {
   if (person.lineage.length < 2) return null;
   return (
-    <section>
+    <section id="vinculo">
       <h2>De Valério até {person.name.split(' ')[0]}</h2>
       <ol className="lineage">
         {person.lineage.map((step, i) => (

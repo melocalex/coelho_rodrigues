@@ -46,12 +46,12 @@ export class PeopleService {
     return { items: page.map(toSummary), nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null };
   }
 
-  /** Quem já está no acervo com nome parecido, para evitar cadastro repetido. */
+  /** Quem já está no acervo com nome parecido, para evitar cadastro repetido. O `%` usa o índice; a nota de corte é a segunda condição. */
   async similar(name: string): Promise<PersonSummary[]> {
     const target = normalize(name);
     const found = await this.prisma.$queryRaw<{ id: number }[]>`
       SELECT id FROM "Person"
-      WHERE similarity("searchName", ${target}) > 0.55
+      WHERE "searchName" % ${target} AND similarity("searchName", ${target}) > 0.55
       ORDER BY similarity("searchName", ${target}) DESC, id LIMIT 3`;
     const people = await this.ancestry.summaries(found.map((row) => row.id));
     return found.flatMap((row) => people.get(row.id) ?? []);
@@ -67,24 +67,6 @@ export class PeopleService {
     return hideLivingOrder(rows).map(toSummary);
   }
 
-  /** Datas do mês, só de quem já faleceu. */
-  async anniversaries(month: number) {
-    const like = `-${String(month).padStart(2, '0')}-`;
-    const rows = await this.prisma.person.findMany({
-      where: { living: false, OR: [{ birthDate: { contains: like } }, { deathDate: { contains: like } }] },
-      select: summarySelect,
-      take: 100,
-    });
-    const items = rows.flatMap((row) =>
-      (['nascimento', 'falecimento'] as const).flatMap((kind) => {
-        const date = kind === 'nascimento' ? row.birthDate : row.deathDate;
-        if (!date?.includes(like)) return [];
-        return [{ person: toSummary(row), kind, day: Number(date.slice(8)), year: Number(date.slice(0, 4)) }];
-      }),
-    );
-    return { items: items.toSorted((a, b) => a.day - b.day || a.year - b.year) };
-  }
-
   async detail(personId: number): Promise<PersonDetail> {
     const row = await this.prisma.person.findUnique({ where: { id: personId }, include: detailInclude });
     if (!row) throw notFound('Esta pessoa');
@@ -98,6 +80,7 @@ export class PeopleService {
     return {
       ...toSummary(row),
       familySearchId: row.living ? null : row.familySearchId,
+      age: row.living ? null : age(row),
       notes: row.living ? null : row.notes,
       facts: row.living ? [] : facts(row),
       father: row.father && toSummary(row.father),
@@ -167,11 +150,25 @@ function searchWhere({ q, field }: SearchQuery): Prisma.PersonWhereInput {
     if (/^#?\d{1,9}$/.test(q)) return { id: Number(q.replace('#', '')) };
     return { AND: normalize(q).split(' ').map((word) => ({ searchName: { contains: word } })) };
   }
+  if (field === 'inicio') return { searchName: { startsWith: normalize(q) } };
   // Fora do nome, a busca ignora quem está vivo: achar alguém pelo lugar já revelaria o lugar.
-  const contains = { contains: q, mode: 'insensitive' as const };
-  if (field === 'lugar') return { living: false, searchPlace: { contains: normalize(q) } };
-  if (field === 'profissao') return { living: false, occupation: contains };
-  return { living: false, familySearchId: { equals: q, mode: 'insensitive' } };
+  const contains = { contains: normalize(q) };
+  if (field === 'lugar') return { living: false, searchPlace: contains };
+  if (field === 'profissao') return { living: false, searchOccupation: contains };
+  if (field === 'notas') return { living: false, searchNotes: contains };
+  return { living: false, familySearchId: q.toUpperCase() };
+}
+
+const yearsText = (count: number): string => `${count} ${count === 1 ? 'ano' : 'anos'}`;
+
+/** Idade ao morrer. Com data incerta de um dos lados, não há conta honesta. */
+function age(row: DetailRow): string | null {
+  const { birthDate, deathDate, birthYear, deathYear } = row;
+  if (!birthYear || !deathYear || row.birthLabel || row.deathLabel) return null;
+  const years = deathYear - birthYear;
+  if (!birthDate || !deathDate) return years > 0 ? `cerca de ${yearsText(years)}` : null;
+  const exact = years - (deathDate.slice(5) < birthDate.slice(5) ? 1 : 0);
+  return exact > 0 ? yearsText(exact) : 'menos de 1 ano';
 }
 
 function formatDate(date: string | null): string | null {

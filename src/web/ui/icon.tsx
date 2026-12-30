@@ -9,6 +9,7 @@ const PATHS = {
   pin: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5',
   edit: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
   download: 'M12 4v11M8 11l4 4 4-4M5 20h14',
+  print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
   link: 'M8 12h8M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2',
 } as const;
 export type IconName = keyof typeof PATHS;

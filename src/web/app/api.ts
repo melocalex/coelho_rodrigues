@@ -22,7 +22,7 @@ import {
   type Submission,
   type SubmissionStatus,
 } from '../../shared/contracts';
-import type { AnyContent, SectionId, Texts } from '../../shared/texts';
+import { bookIndexSchema, type AnyContent, type LightSection, type SectionId, type Texts } from '../../shared/texts';
 
 export class ApiError extends Error {
   constructor(
@@ -65,7 +65,7 @@ export const api = {
   children: (id: number) => call(`people/${id}/children`, peopleListSchema),
   pedigree: (id: number) => call(`people/${id}/pedigree`, pedigreeSchema),
   kinship: (from: number, to: number) => call(`kinship?${params({ from, to })}`, kinshipSchema),
-  anniversaries: (month: number) => call(`anniversaries?${params({ month })}`, anniversariesSchema),
+  anniversaries: (month: number, day?: number, cursor?: string) => call(`anniversaries?${params({ month, day, cursor })}`, anniversariesSchema),
   records: (q: string, place: string, cursor?: number) =>
     call(`records?${params({ q, place, cursor })}`, recordListSchema),
   record: (id: number) => call(`records/${id}`, recordDetailSchema),
@@ -84,11 +84,19 @@ export const api = {
   submission: (id: string) => call(`inbox/${id}`, inboxDetailSchema),
   changeSubmission: ({ id, ...change }: { id: string; status?: SubmissionStatus; note?: string }) => call(`inbox/${id}`, doneSchema, json('PATCH', change)),
   removeSubmission: (id: string) => call(`inbox/${id}`, doneSchema, { method: 'DELETE' }),
-  texts: async (): Promise<Texts> => {
+  text: (id: SectionId) => call(`texts/${id}`, z.object({ fields: z.record(z.string(), z.string()), items: z.array(z.record(z.string(), z.string())) })),
+  book: async (): Promise<Texts['livro']> => {
+    const book = await api.text('livro');
+    // O servidor já conferiu os campos com `contentSchema`.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    return book as Texts['livro'];
+  },
+  bookIndex: () => call('texts/livro/indice', bookIndexSchema),
+  texts: async (): Promise<Pick<Texts, LightSection>> => {
     const texts = await call('texts', z.record(z.string(), z.unknown()));
     // O servidor já conferiu cada seção com `contentSchema`. Repetir aqui custaria tempo na abertura do site.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    return texts as unknown as Texts;
+    return texts as unknown as Pick<Texts, LightSection>;
   },
   saveText: ({ id, content }: { id: SectionId; content: AnyContent }) => call(`texts/${id}`, doneSchema, json('PUT', content)),
   resetText: (id: SectionId) => call(`texts/${id}`, doneSchema, { method: 'DELETE' }),

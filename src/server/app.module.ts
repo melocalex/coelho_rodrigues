@@ -12,6 +12,7 @@ import { LegacyController } from './legacy.controller.js';
 import { AncestryService } from './people/ancestry.service.js';
 import { FileStore } from './library/file-store.js';
 import { LibraryController } from './library/library.controller.js';
+import { AnniversariesService } from './people/anniversaries.service.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
 import { PlacesController } from './places/places.controller.js';
@@ -39,6 +40,7 @@ import { TextsController } from './texts/texts.controller.js';
     PrismaService,
     AncestryService,
     PeopleService,
+    AnniversariesService,
     KinshipService,
     AccessService,
     FileStore,

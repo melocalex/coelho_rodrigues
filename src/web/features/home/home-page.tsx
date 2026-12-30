@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { MONTHS } from '../../app/months';
 import { api } from '../../app/api';
 import { useMe, useRecent } from '../../app/stored';
 import { useTexts } from '../../app/texts';
 import { PersonLink } from '../../ui/person';
 import { useTitle } from '../../ui/use-title';
 import { SearchBox } from '../search/search-box';
+import { BookIndex } from '../book/book-index';
 import { Donate } from '../association/donate';
 import { News } from '../association/news';
 import { Flags } from './flags';
 import { Patriarch } from './patriarch';
-
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 const TASKS = [
   { to: '/arvore/1', title: 'Andar pela árvore', text: 'Abra um galho de cada vez, a partir de Valério.' },
@@ -37,6 +37,7 @@ export function HomePage() {
         </div>
       </section>
       <Patriarch />
+      <BookIndex />
       <div className="page">
         <ul className="tasks">
           {TASKS.map((task) => (
@@ -93,6 +94,9 @@ function Anniversaries() {
           </li>
         ))}
       </ul>
+      <p className="actions">
+        <Link to="/aniversarios">Ver por dia</Link>
+      </p>
     </section>
   );
 }

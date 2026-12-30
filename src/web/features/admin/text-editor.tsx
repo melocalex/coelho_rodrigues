@@ -1,10 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useBlocker, useParams } from 'react-router';
 import { contentSchema, isSectionId, sectionOf, type AnyContent, type AnySection, type SectionId } from '../../../shared/texts';
 import { api, messageOf } from '../../app/api';
-import { useTexts } from '../../app/texts';
 import { ExternalLink } from '../../ui/external-link';
+import { Loaded } from '../../ui/states';
 import { TextArea, TextField } from '../contribute/fields';
 import { errorsOf, focusFirstError, type Errors } from '../contribute/validate';
 import { ConfirmButton } from './confirm-button';
@@ -16,9 +16,15 @@ export function TextEditorPanel() {
       <p>
         <Link to="/admin/textos">Todos os textos</Link>
       </p>
-      {isSectionId(id) ? <Editor key={id} id={id} /> : <p className="notice">Este texto não existe.</p>}
+      {isSectionId(id) ? <Opened key={id} id={id} /> : <p className="notice">Este texto não existe.</p>}
     </>
   );
+}
+
+/** Sempre abre o texto que está no servidor agora, nunca uma cópia guardada. */
+function Opened({ id }: { id: SectionId }) {
+  const query = useQuery({ queryKey: ['text', id], queryFn: () => api.text(id), gcTime: 0, staleTime: Infinity });
+  return <Loaded query={query}>{(saved) => <Editor id={id} saved={saved} />}</Loaded>;
 }
 
 interface Draft {
@@ -28,9 +34,8 @@ interface Draft {
 }
 const toDraft = (content: AnyContent): Draft => ({ fields: content.fields, items: content.items.map((values) => ({ key: crypto.randomUUID(), values })) });
 
-function Editor({ id }: { id: SectionId }) {
+function Editor({ id, saved }: { id: SectionId; saved: AnyContent }) {
   const { title, page, fields, item, defaults } = sectionOf(id);
-  const saved = useTexts(id);
   const client = useQueryClient();
   const [draft, setDraft] = useState(() => toDraft(saved));
   const [dirty, setDirty] = useState(false);
@@ -41,7 +46,7 @@ function Editor({ id }: { id: SectionId }) {
   const settle = () => {
     setDirty(false);
     setTried(false);
-    return client.invalidateQueries({ queryKey: ['texts'] });
+    return Promise.all([client.invalidateQueries({ queryKey: ['texts'] }), client.invalidateQueries({ queryKey: ['book'] })]);
   };
   const save = useMutation({ mutationFn: api.saveText, onSuccess: settle });
   const reset = useMutation({
@@ -172,7 +177,7 @@ function Inputs({ fields, values, errors, path, onChange }: InputsProps) {
       onChange: (value: string) => onChange({ ...values, [key]: value }),
       error: errors[`${path}.${key}`],
     };
-    if (field.long) return <TextArea key={key} {...common} max={field.max} hint="Uma linha em branco começa outro parágrafo." />;
+    if (field.long) return <TextArea key={key} {...common} max={field.max} hint={field.marks ? 'Uma linha em branco começa outro parágrafo. Comece com ## para título, > para citação e - para item de lista.' : 'Uma linha em branco começa outro parágrafo.'} />;
     return <TextField key={key} {...common} maxLength={field.max} {...(field.link === 'fora' && { type: 'url', placeholder: 'https://' })} />;
   });
 }

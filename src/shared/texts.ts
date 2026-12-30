@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BOOK_CHAPTERS, readingMinutes } from './book.js';
 
 /*
  * Os textos do site que o painel pode mudar. Cada seção diz seus campos, seus limites e o texto de fábrica.
@@ -11,6 +12,8 @@ interface Field {
   /** Texto com parágrafos. Uma linha em branco separa um do outro. */
   long?: boolean;
   optional?: boolean;
+  /** Aceita as marcas de `blocksOf`, em `book.ts`. */
+  marks?: boolean;
   /** `fora`: endereço https de outro site. `dentro`: página deste site, como `/buscar`. */
   link?: 'fora' | 'dentro';
 }
@@ -115,11 +118,30 @@ export const SECTIONS = {
       ],
     },
   }),
+  livro: section({
+    title: 'Livro da genealogia',
+    page: '/livro',
+    fields: { abertura: { label: 'Abertura', max: 400, long: true } },
+    item: {
+      name: 'Capítulo',
+      fields: {
+        titulo: { label: 'Título', max: 120 },
+        resumo: { label: 'Resumo', max: 400, long: true },
+        texto: { label: 'Texto completo', max: 60_000, long: true, marks: true, optional: true },
+      },
+    },
+    defaults: {
+      fields: { abertura: 'O trabalho do Grupo de Genealogia Valério Coelho Rodrigues, capítulo por capítulo. Leia o resumo e abra o que interessar.' },
+      items: BOOK_CHAPTERS,
+    },
+  }),
   associacao: section({
     title: 'Associação',
     page: '/associacao',
     fields: {
       apresentacao: { label: 'Apresentação', max: 900, long: true },
+      objetivos: { label: 'Objetivos, um por parágrafo', max: 900, long: true },
+      endereco: { label: 'Endereço e telefone', max: 200 },
       agradecimento: { label: 'Texto dos doadores', max: 200 },
       patrocinio: { label: 'Texto dos patrocinadores', max: 300 },
     },
@@ -127,6 +149,9 @@ export const SECTIONS = {
     defaults: {
       fields: {
         apresentacao: 'A Associação dos Descendentes de Valério Coelho (ADVC) fica em Paulistana, no Piauí. Ela organiza os encontros, mantém a árvore e apoia livros sobre a família.',
+        objetivos:
+          'Reunir os descendentes em encontros nacionais e regionais.\n\nDivulgar as datas e os fatos da história da família.\n\nApoiar livros e artigos de genealogia.\n\nManter a árvore em dia.\n\nTirar do papel o Memorial Valério Coelho Rodrigues.',
+        endereco: 'Rua Joaquim Macedo, 526, Lagoa, Paulistana-PI, CEP 64750-000. Telefone: (89) 99406-7390.',
         agradecimento: 'Obrigado a quem ajuda a manter esta memória.',
         patrocinio: 'Anuncie aqui a sua empresa e torne-se também um colaborador deste site.',
       },
@@ -223,6 +248,7 @@ export type Texts = { [K in SectionId]: (typeof SECTIONS)[K]['defaults'] };
 export const DEFAULT_TEXTS: Texts = {
   capa: SECTIONS.capa.defaults,
   historia: SECTIONS.historia.defaults,
+  livro: SECTIONS.livro.defaults,
   associacao: SECTIONS.associacao.defaults,
   noticias: SECTIONS.noticias.defaults,
   doadores: SECTIONS.doadores.defaults,
@@ -246,6 +272,14 @@ export const isSectionId = (id: string): id is SectionId => Object.hasOwn(SECTIO
 export const sectionOf = (id: SectionId): AnySection => SECTIONS[id];
 /** Os ids na ordem do painel. */
 export const SECTION_IDS = Object.keys(SECTIONS).filter(isSectionId);
+
+/** O livro é grande. Ele tem rota própria, para não pesar na abertura de toda página. */
+export type LightSection = Exclude<SectionId, 'livro'>;
+export const LIGHT_IDS = SECTION_IDS.filter((id): id is LightSection => id !== 'livro');
+export const bookIndexSchema = z.object({ items: z.array(z.object({ titulo: z.string(), resumo: z.string(), minutes: z.number() })) });
+export const bookIndex = (items: Texts['livro']['items']): z.infer<typeof bookIndexSchema> => ({
+  items: items.map(({ titulo, resumo, texto }) => ({ titulo, resumo, minutes: readingMinutes(texto) })),
+});
 
 /** Os parágrafos de um texto longo. */
 export const paragraphs = (text: string): string[] => text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);

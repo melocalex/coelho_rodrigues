@@ -254,3 +254,34 @@ summary { cursor: pointer; min-height: 44px; padding: 9px 0; }
 .pix img { border-radius: 8px; }
 .pix > div { flex: 1 1 180px; }
 .people + h2 { margin-top: 24px; }
+
+/* Livro: índice na capa e leitura por capítulo. */
+.book-index { padding-bottom: 0; }
+.chapters { display: grid; gap: 0 32px; margin-bottom: 18px; }
+.chapters a { display: flex; gap: 14px; height: 100%; padding: 14px 4px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.chapters a:hover { background: var(--green-soft); }
+.chapters b { flex: 0 0 34px; font: 700 1.7rem/1 var(--title); color: var(--red); }
+.chapters strong { display: block; color: var(--green); font-size: 1.12rem; line-height: 1.25; }
+.chapters span span { display: block; }
+.chapters small { color: var(--muted); }
+.book > h2 { margin-top: 34px; }
+.book blockquote { margin: 18px 0; padding: 4px 0 4px 18px; border-left: 4px solid var(--sun); font: italic 1.12rem/1.5 var(--title); }
+.book figure { margin: 20px 0; }
+.book ul.plain { margin-bottom: 18px; }
+.book ul.short { columns: 15rem; }
+.turn { display: grid; gap: 10px; margin-top: 34px; }
+.turn a { display: flex; align-items: center; min-height: 52px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; font-weight: 700; }
+.daybar { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; margin-bottom: 18px; }
+.daybar h2 { grid-area: 1 / 1 / 2 / -1; margin: 0; text-align: center; }
+@media (min-width: 760px) {
+  .daybar { grid-template-columns: auto 1fr auto; }
+  .daybar h2 { grid-area: 1 / 2; }
+  .chapters, .turn { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .tabs, .mebar, .footer, .toolbar, .turn, .skip, .hints, .topbar::after, .restored button, .stepbar { display: none; }
+  .topbar { background: none; color: #000; }
+  .brand { color: #000; }
+  .page { max-width: none; padding: 0; }
+  details:not([open])::details-content { content-visibility: visible; }
+}

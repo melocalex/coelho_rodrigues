@@ -55,6 +55,11 @@ export function HistoryPage() {
         </section>
       ))}
       <footer className="page narrow">
+        <p className="actions">
+          <Link className="button" to="/livro">
+            Ler o livro completo
+          </Link>
+        </p>
         <p className="hint">
           Texto baseado nas pesquisas do Grupo de Genealogia Valério Coelho Rodrigues, no <ExternalLink href="https://www.coelhorodrigues.ong.br/">site da ADVC</ExternalLink>. O retrato é um desenho assinado e vem do mesmo site. As cenas foram feitas com inteligência artificial. Portugal aparece em azulejo, na linha de Jorge Colaço. O Piauí aparece em xilogravura de cordel. Na travessia, um vira o outro.
         </p>

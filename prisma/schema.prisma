@@ -42,6 +42,9 @@ model Person {
   searchName     String
   /// Lugares de nascimento e falecimento, sem acento e em minúsculas.
   searchPlace    String  @default("")
+  /// Profissão e notas, sem acento e em minúsculas.
+  searchOccupation String @default("")
+  searchNotes      String @default("")
   sex            Sex
   /// Na dúvida, a pessoa está viva: os dados dela ficam ocultos.
   living         Boolean @default(true)
@@ -77,6 +80,9 @@ model Person {
   @@index([searchName, id])
   @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "Person_searchName_trgm_idx")
   @@index([searchPlace(ops: raw("gin_trgm_ops"))], type: Gin, map: "Person_searchPlace_trgm_idx")
+  @@index([searchOccupation(ops: raw("gin_trgm_ops")), searchNotes(ops: raw("gin_trgm_ops"))], type: Gin, map: "Person_searchOccupation_searchNotes_trgm_idx")
+  @@index([familySearchId])
+  // Person_birthday_idx e Person_deathday_idx usam expressão. O Prisma não as descreve: veja as migrations.
 }
 
 model Union {

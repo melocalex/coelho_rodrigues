@@ -81,6 +81,7 @@ test.describe('área dos voluntários', () => {
       await request.delete(`/v1/inbox/${ANY_ID}`),
       await request.put('/v1/texts/links', { data: { fields: {}, items: [] } }),
       await request.delete('/v1/texts/links'),
+      await request.put('/v1/texts/livro', { data: { fields: {}, items: [] } }),
     ];
     for (const answer of answers) {
       expect(answer.status()).toBe(401);
@@ -130,8 +131,49 @@ test('links do site antigo continuam funcionando', async ({ request }) => {
     expect(response.status()).toBe(301);
     expect(response.headers().location).toBe('/pessoa/760');
   }
+  for (const [path, target] of [
+    ['/locais.asp?loc=3', '/locais'],
+    ['/arquivos.asp', '/arquivos'],
+    ['/falecomigo.asp', '/contato'],
+    ['/ajuda.asp', '/ajuda'],
+    ['/pesquisa.asp', '/buscar'],
+    ['/surname.asp?pesquisa=padre&op=3', '/buscar?q=padre&campo=profissao'],
+    ['/surname.asp?pesquisa=%3CDN%3E', '/aniversarios'],
+    ['/surname.asp?pesquisa=//evil.example&op=1', '/buscar?q=%2F%2Fevil.example'],
+    ['/surname.asp?pesquisa=a&op=constructor', '/buscar?q=a'],
+    ['/surname.asp?pesquisa=a&pesquisa=b', '/buscar'],
+    ['/soueu.asp?numMemorizar=1&numVinculo=760', '/parentesco?de=1&para=760'],
+    ['/parente.asp?numPessoa=760', '/parentesco'],
+    ['/mailcorrigir.asp?numPessoa=760', '/participar/corrigir/760'],
+  ] as const) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(301);
+    expect(response.headers().location, path).toBe(target);
+  }
   const odd = await request.get('/familia.asp?numPessoa=//evil.example', { maxRedirects: 0 });
   expect(odd.headers().location).toBe('/buscar');
+});
+
+test('buscas novas, idade e dia não revelam quem está vivo', async ({ request }) => {
+  const names = async (q: string, field: string): Promise<string[]> =>
+    (await (await request.get(`/v1/people?${new URLSearchParams({ q, field })}`)).json()).items.map((item: { name: string }) => item.name);
+  expect(await names('valerio coelho', 'inicio')).toEqual(['Valério Coelho Rodrigues', 'Valério Coelho Rodrigues Filho']);
+  expect(await names('coelho', 'inicio')).toEqual([]);
+  expect(await names('MARANHÃO', 'notas')).toEqual(['Domiciana Vieira de Carvalho']);
+  const age = async (id: number) => (await (await request.get(`/v1/people/${id}`)).json()).age;
+  expect(await age(11_855)).toBe('53 anos');
+  expect(await age(900_015)).toBe('cerca de 77 anos');
+  expect(await age(1), 'morte com duas datas').toBeNull();
+  expect(await age(900_016), 'pessoa viva').toBeNull();
+  const day = await (await request.get('/v1/anniversaries?month=9&day=3')).json();
+  expect(day.items.map((item: { person: { id: number } }) => item.person.id)).toEqual([1]);
+  expect(day.days).toContain(3);
+  const month = await (await request.get('/v1/anniversaries?month=12')).json();
+  const [first] = month.items;
+  const date = `${first.year}-12-${String(first.day).padStart(2, '0')}`;
+  const rest = await (await request.get(`/v1/anniversaries?month=12&cursor=${date}_${first.kind}_${first.person.id}`)).json();
+  expect(rest.items, 'a página seguinte começa logo depois do cursor').toEqual(month.items.slice(1));
+  for (const bad of ['month=9&day=40', 'month=9&cursor=1']) expect((await request.get(`/v1/anniversaries?${bad}`)).status(), bad).toBe(400);
 });
 
 test('parentescos têm o nome certo', async ({ request }) => {
