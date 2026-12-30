@@ -258,26 +258,62 @@ export const SUBMISSION_KINDS = { familia: 'Família nova', correcao: 'Correçã
 const submissionStatus = z.enum(['novo', 'andamento', 'resolvido']);
 export type SubmissionStatus = z.infer<typeof submissionStatus>;
 
-export const inboxQuerySchema = z.object({ status: submissionStatus.default('novo'), cursor: z.uuid().optional() });
+const submissionKind = z.enum(['familia', 'correcao', 'associacao', 'contato']);
+export type SubmissionKind = z.infer<typeof submissionKind>;
+/** Depois destes dias sem resposta, o envio aparece como atrasado. */
+export const LATE_DAYS = 7;
+
+export const inboxQuerySchema = z.object({
+  status: submissionStatus.default('novo'),
+  kind: submissionKind.optional(),
+  q: z.string().trim().max(80).default(''),
+  cursor: z.uuid().optional(),
+});
+export type InboxQuery = z.infer<typeof inboxQuerySchema>;
 export const submissionChangeSchema = z.object({ status: submissionStatus, note: z.string().trim().max(2000) }).partial();
 const inboxItemSchema = z.object({
   id: z.string(),
   protocol: z.string(),
-  kind: z.enum(['familia', 'correcao', 'associacao', 'contato']),
+  kind: submissionKind,
   status: submissionStatus,
   name: z.string(),
   createdAt: z.string(),
 });
 export const inboxSchema = z.object({
-  items: z.array(inboxItemSchema),
+  /** `gist` diz em uma linha o que o envio pede. */
+  items: z.array(inboxItemSchema.extend({ gist: z.string(), warnings: z.number(), hasPhoto: z.boolean() })),
   next: z.string().nullable(),
+});
+export const inboxSummarySchema = z.object({
   counts: z.object({ novo: z.number(), andamento: z.number(), resolvido: z.number() }),
+  late: z.number(),
+  /** Só os novos, a partir do tipo que espera há mais tempo. */
+  kinds: z.array(z.object({ kind: submissionKind, count: z.number(), oldest: z.string() })),
+});
+export type InboxSummary = z.infer<typeof inboxSummarySchema>;
+
+const action = z.enum(['novo', 'andamento', 'resolvido', 'anotacao', 'apagado', 'texto-publicado', 'texto-de-fabrica', 'arquivo-enviado', 'arquivo-mudado', 'arquivo-apagado']);
+export type Action = z.infer<typeof action>;
+export const activityQuerySchema = z.object({ cursor: id.optional() });
+export const activitySchema = z.object({
+  items: z.array(z.object({ id: z.number(), action, subject: z.string(), submissionId: z.string().nullable(), createdAt: z.string() })),
+  next: z.number().nullable(),
 });
 export const inboxDetailSchema = inboxItemSchema.omit({ name: true }).extend({
   contact: z.object({ name: z.string(), email: z.string(), phone: z.string() }),
   lines: z.array(z.object({ label: z.string(), value: z.string() })),
   warnings: z.array(z.string()),
-  person: z.object({ id: z.number(), name: z.string() }).nullable(),
+  /** `now` é o que o site mostra hoje sobre a pessoa, com a mesma proteção de quem está vivo. */
+  person: z
+    .object({ id: z.number(), name: z.string(), living: z.boolean(), now: z.array(z.object({ field: z.string(), label: z.string(), value: z.string() })) })
+    .nullable(),
+  /** O campo que a correção quer mudar, uma chave de `CORRECTION_FIELDS`. Vazio nos outros tipos. */
+  field: z.string(),
+  similar: z.array(personSummarySchema),
+  others: z.array(inboxItemSchema),
+  history: z.array(z.object({ id: z.number(), action, createdAt: z.string() })),
+  /** O envio novo mais antigo, fora este. */
+  next: z.string().nullable(),
   hasPhoto: z.boolean(),
   note: z.string(),
 });

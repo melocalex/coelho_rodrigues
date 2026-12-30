@@ -38,7 +38,10 @@ export class TextsController {
   async save(@Param('section') section: string, @Body() body: unknown) {
     const id = known(section);
     const content = parse(contentSchema(id), body);
-    await this.prisma.siteText.upsert({ where: { section: id }, create: { section: id, content }, update: { content } });
+    await this.prisma.$transaction([
+      this.prisma.siteText.upsert({ where: { section: id }, create: { section: id, content }, update: { content } }),
+      this.prisma.activity.create({ data: { action: 'texto-publicado', subject: id } }),
+    ]);
     return { done: true };
   }
 
@@ -46,7 +49,11 @@ export class TextsController {
   @Delete(':section')
   @UseGuards(VolunteerGuard)
   async reset(@Param('section') section: string) {
-    await this.prisma.siteText.deleteMany({ where: { section: known(section) } });
+    const id = known(section);
+    await this.prisma.$transaction([
+      this.prisma.siteText.deleteMany({ where: { section: id } }),
+      this.prisma.activity.create({ data: { action: 'texto-de-fabrica', subject: id } }),
+    ]);
     return { done: true };
   }
 }

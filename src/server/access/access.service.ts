@@ -14,7 +14,8 @@ import type { FastifyRequest } from 'fastify';
  *   não envia para outra origem sem permissão.
  * - Sessão esquecida: vale 8 horas. Trocar a chave derruba todas.
  * - Texto malicioso: a tela nunca interpreta HTML, e link salvo no painel só pode ser https.
- * - Limite aceito: há uma chave só. Não dá para saber quem leu, mudou ou apagou. Contas pessoais exigem outra etapa.
+ * - Limite aceito: há uma chave só. O histórico diz o que mudou e quando, mas não quem. Contas pessoais exigem outra etapa.
+ * - Dado de pessoa viva: o painel mostra o acervo com a mesma proteção do site. O histórico não guarda nome nem contato.
  */
 const SESSION_MS = 8 * 60 * 60_000;
 const COOKIE = 'voluntario';

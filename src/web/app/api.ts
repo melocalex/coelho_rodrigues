@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
+  activitySchema,
   anniversariesSchema,
   doneSchema,
   errorSchema,
   inboxDetailSchema,
   inboxSchema,
+  inboxSummarySchema,
   kinshipSchema,
   libraryFileSchema,
   libraryListSchema,
@@ -20,6 +22,7 @@ import {
   type ErrorCode,
   type FileChange,
   type Submission,
+  type SubmissionKind,
   type SubmissionStatus,
 } from '../../shared/contracts';
 import { bookIndexSchema, type AnyContent, type LightSection, type SectionId, type Texts } from '../../shared/texts';
@@ -80,7 +83,9 @@ export const api = {
     }),
   changeFile: ({ id, ...change }: FileChange & { id: number }) => call(`files/${id}`, libraryFileSchema, json('PATCH', change)),
   removeFile: (id: number) => call(`files/${id}`, doneSchema, { method: 'DELETE' }),
-  inbox: (status: SubmissionStatus, cursor?: string) => call(`inbox?${params({ status, cursor })}`, inboxSchema),
+  inbox: (query: { status: SubmissionStatus; kind: SubmissionKind | undefined; q: string; cursor: string }) => call(`inbox?${params(query)}`, inboxSchema),
+  inboxSummary: () => call('inbox/summary', inboxSummarySchema),
+  activity: (cursor: number) => call(`inbox/activity?${params({ cursor: cursor || undefined })}`, activitySchema),
   submission: (id: string) => call(`inbox/${id}`, inboxDetailSchema),
   changeSubmission: ({ id, ...change }: { id: string; status?: SubmissionStatus; note?: string }) => call(`inbox/${id}`, doneSchema, json('PATCH', change)),
   removeSubmission: (id: string) => call(`inbox/${id}`, doneSchema, { method: 'DELETE' }),

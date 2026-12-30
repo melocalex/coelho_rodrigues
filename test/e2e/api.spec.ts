@@ -75,6 +75,8 @@ test.describe('área dos voluntários', () => {
       await request.patch('/v1/files/1', { data: { published: false } }),
       await request.delete('/v1/files/1'),
       await request.get('/v1/inbox'),
+      await request.get('/v1/inbox/summary'),
+      await request.get('/v1/inbox/activity'),
       await request.get(`/v1/inbox/${ANY_ID}`),
       await request.get(`/v1/inbox/${ANY_ID}/photo`),
       await request.patch(`/v1/inbox/${ANY_ID}`, { data: { status: 'resolvido' } }),
@@ -103,6 +105,26 @@ test.describe('área dos voluntários', () => {
     const texts = await (await request.get('/v1/texts')).json();
     const { fields, items } = texts.associacao;
     expect((await request.put('/v1/texts/associacao', { data: { fields: { ...fields, doacao: 'PIX novo' }, items } })).status()).toBe(400);
+  });
+
+  test('o painel protege quem está vivo, e apagar um envio não deixa nome nem contato no histórico', async ({ request }) => {
+    await request.post('/v1/session', { data: { key: process.env.ACCESS_KEY ?? 'chave-usada-so-nos-testes' } });
+    const contact = { name: 'Nome Que Some', email: 'some@example.com', phone: '89988887777' };
+    const correction = { kind: 'correcao', personId: 900_016, field: 'nascimento', suggestion: 'Texto que some', source: '', contact, consent: true };
+    const { protocol } = await (await request.post('/v1/submissions', { data: correction })).json();
+    const { items } = await (await request.get(`/v1/inbox?q=${protocol}`)).json();
+    expect(items).toHaveLength(1);
+    const path = `/v1/inbox/${items[0].id}`;
+    const detail = await (await request.get(path)).json();
+    expect(detail.person.living).toBe(true);
+    expect(detail.person.now.map((line: { field: string }) => line.field)).not.toContain('nascimento');
+    await request.patch(path, { data: { status: 'andamento', note: 'Anotação que some' } });
+    expect((await (await request.get(path)).json()).history.map((event: { action: string }) => event.action)).toEqual(['andamento', 'anotacao']);
+    expect((await request.delete(path)).status()).toBe(200);
+    const log = await (await request.get('/v1/inbox/activity')).text();
+    expect(log).toContain(protocol);
+    expect(log).not.toMatch(/some@|Nome Que|que some|89988887777/i);
+    expect((await (await request.get(`/v1/inbox?q=${encodeURIComponent('%')}`)).json()).items, 'coringa é texto comum').toEqual([]);
   });
 
   test('cookie inventado ou vencido não abre a área', async ({ request }) => {

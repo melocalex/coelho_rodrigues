@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { fileChangeSchema, fileUploadSchema, type LibraryFile } from '../../shared/contracts.js';
+import { fileChangeSchema, fileUploadSchema, type Action, type LibraryFile } from '../../shared/contracts.js';
 import { VolunteerGuard } from '../access/access.guard.js';
 import { AccessService } from '../access/access.service.js';
 import { AppError, notFound } from '../common/errors.js';
@@ -52,24 +52,33 @@ export class LibraryController {
     const input = parse(fileUploadSchema, query);
     if (!(request.body instanceof Readable)) throw new AppError(400, 'VALIDATION_FAILED', 'Escolha um arquivo.');
     const saved = await this.store.save(input.fileName, request.body);
-    return toFile(await this.prisma.libraryFile.create({ data: { ...input, ...saved } }));
+    const [row] = await this.prisma.$transaction([
+      this.prisma.libraryFile.create({ data: { ...input, ...saved } }),
+      this.log('arquivo-enviado', input.title),
+    ]);
+    return toFile(row);
   }
 
   @Patch(':id')
   @UseGuards(VolunteerGuard)
   async change(@Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
     const data = parse(fileChangeSchema, body);
-    await this.find(id);
-    return toFile(await this.prisma.libraryFile.update({ where: { id }, data }));
+    const { title } = await this.find(id);
+    const [row] = await this.prisma.$transaction([this.prisma.libraryFile.update({ where: { id }, data }), this.log('arquivo-mudado', data.title ?? title)]);
+    return toFile(row);
   }
 
   @Delete(':id')
   @UseGuards(VolunteerGuard)
   async remove(@Param('id', ParseIntPipe) id: number) {
-    const { storedAs } = await this.find(id);
-    await this.prisma.libraryFile.delete({ where: { id } });
+    const { storedAs, title } = await this.find(id);
+    await this.prisma.$transaction([this.prisma.libraryFile.delete({ where: { id } }), this.log('arquivo-apagado', title)]);
     if (storedAs) await this.store.remove(storedAs);
     return { done: true };
+  }
+
+  private log(action: Action, subject: string) {
+    return this.prisma.activity.create({ data: { action, subject } });
   }
 
   private async find(id: number): Promise<FileRow> {

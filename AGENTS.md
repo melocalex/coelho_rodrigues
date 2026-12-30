@@ -82,6 +82,13 @@ Regras:
 - O script deixa de fora a lista de pessoas com resultado de DNA. Resultado de DNA é dado sensível na LGPD.
 - `GET /v1/texts` não leva o livro, para não pesar na abertura de cada página.
 
+## Painel
+
+- A fila de novos começa pelo mais antigo. Depois de `LATE_DAYS` dias, o envio aparece como atrasado.
+- O estudo de um envio põe o acervo de hoje ao lado do que foi enviado. Ele usa a mesma proteção de pessoa viva do site.
+- Toda mudança no painel grava uma linha em `Activity`, na mesma transação. A linha nunca leva nome, contato nem conteúdo.
+- A chave é uma só. O histórico diz o que mudou e quando, nunca quem.
+
 ## Banco
 
 1. Toda lista tem limite e pagina por cursor.

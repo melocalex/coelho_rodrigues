@@ -7,9 +7,9 @@ import { ExternalLink } from '../../ui/external-link';
 import { Loaded } from '../../ui/states';
 import { Choice, TextArea } from '../contribute/fields';
 import { ConfirmButton } from './confirm-button';
-import { dayAndTime } from './inbox-panel';
-
-const STATUS: Record<SubmissionStatus, string> = { novo: 'Novo', andamento: 'Em andamento', resolvido: 'Resolvido' };
+import { dayAndTime, waiting } from './dates';
+import { ACTIONS, STATUS } from './labels';
+import { Study } from './study';
 
 export function SubmissionPanel() {
   const id = useParams().id ?? '';
@@ -46,6 +46,7 @@ function Detail({ item }: { item: InboxDetail }) {
   });
   const error = change.error ?? remove.error;
   const { name, email, phone } = item.contact;
+  const greeting = `Olá, ${name}! Aqui é da ADVC, sobre o seu envio ${item.protocol} (${SUBMISSION_KINDS[item.kind].toLowerCase()}). `;
   // A escolha aparece na hora; se o servidor recusar, volta à situação gravada.
   const choose = (next: SubmissionStatus) => {
     setStatus(next);
@@ -57,16 +58,18 @@ function Detail({ item }: { item: InboxDetail }) {
         {SUBMISSION_KINDS[item.kind]}: {name || 'sem nome'}
       </h2>
       <p className="hint">
-        {dayAndTime(item.createdAt)} · {item.protocol}
+        {dayAndTime(item.createdAt)}
+        {item.status !== 'resolvido' && ` · ${waiting(item.createdAt)}`} · {item.protocol}
       </p>
+      <Study item={item} />
       <p className="actions">
         {email && (
-          <a className="button" href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Seu envio ${item.protocol} à ADVC`)}`}>
+          <a className="button" href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Seu envio ${item.protocol} à ADVC`)}&body=${encodeURIComponent(greeting)}`}>
             Responder por e-mail
           </a>
         )}
         {phone && (
-          <ExternalLink className="button quiet" href={whatsapp(phone)}>
+          <ExternalLink className="button quiet" href={`${whatsapp(phone)}?text=${encodeURIComponent(greeting)}`}>
             WhatsApp
           </ExternalLink>
         )}
@@ -74,25 +77,7 @@ function Detail({ item }: { item: InboxDetail }) {
       <dl>
         <Line label="E-mail" value={email} />
         <Line label="Telefone" value={phone} />
-        {item.person && (
-          <div>
-            <dt>Pessoa do acervo</dt>
-            <dd>
-              <Link to={`/pessoa/${item.person.id}`}>{item.person.name}</Link>
-            </dd>
-          </div>
-        )}
-        {item.lines.map((line, i) => (
-          // Duas linhas podem ter o mesmo rótulo, e a ordem delas nunca muda.
-          // oxlint-disable-next-line react/no-array-index-key
-          <Line key={i} {...line} />
-        ))}
       </dl>
-      {item.warnings.map((warning) => (
-        <p className="notice" key={warning}>
-          {warning}
-        </p>
-      ))}
       {item.hasPhoto && (
         <ExternalLink href={`/v1/inbox/${item.id}/photo`}>
           <img src={`/v1/inbox/${item.id}/photo`} alt={`Foto enviada por ${name}`} />
@@ -110,6 +95,24 @@ function Detail({ item }: { item: InboxDetail }) {
         <p className="notice error" role="alert">
           {messageOf(error)}
         </p>
+      )}
+      {item.history.length > 0 && (
+        <>
+          <h3>O que já foi feito</h3>
+          <ul className="log">
+            {item.history.map(({ id, action, createdAt }) => (
+              <li key={id}>
+                <time dateTime={createdAt}>{dayAndTime(createdAt)}</time>
+                <span>{ACTIONS[action]}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {item.next && (
+        <Link className="button" to={`/admin/envios/${item.next}`}>
+          Próximo envio
+        </Link>
       )}
     </article>
   );

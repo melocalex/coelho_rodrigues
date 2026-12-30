@@ -5,9 +5,9 @@ import { api, messageOf } from '../../app/api';
 import { Loaded } from '../../ui/states';
 import { useTitle } from '../../ui/use-title';
 import { TextField } from '../contribute/fields';
+import { useInboxSummary } from './use-inbox-summary';
 
 export function AdminPage() {
-  useTitle('Painel');
   const query = useQuery({ queryKey: ['session'], queryFn: api.session, staleTime: 0 });
   return (
     <div className="page admin">
@@ -18,6 +18,7 @@ export function AdminPage() {
 }
 
 function Enter() {
+  useTitle('Painel');
   const client = useQueryClient();
   const [key, setKey] = useState('');
   const enter = useMutation({ mutationFn: api.enter, gcTime: 0, onSuccess: () => client.invalidateQueries() });
@@ -39,7 +40,7 @@ function Enter() {
 
 function Inside() {
   const client = useQueryClient();
-  const inbox = useQuery({ queryKey: ['inbox', 'novo'], queryFn: () => api.inbox('novo'), staleTime: 0 });
+  const summary = useInboxSummary().data;
   const leave = useMutation({
     mutationFn: api.leave,
     onSuccess: () => {
@@ -48,13 +49,15 @@ function Inside() {
       return client.invalidateQueries();
     },
   });
-  const fresh = inbox.data?.counts.novo ?? 0;
+  const fresh = summary?.counts.novo ?? 0;
+  useTitle(fresh > 0 ? `(${fresh}) Painel` : 'Painel');
   return (
     <>
       <nav className="admin-nav" aria-label="Painel">
         <NavLink to="/admin" end>
           Envios{fresh > 0 && <b>{fresh}<span className="sr-only"> novos</span></b>}
         </NavLink>
+        <NavLink to="/admin/historico">Histórico</NavLink>
         <NavLink to="/admin/arquivos">Arquivos</NavLink>
         <NavLink to="/admin/textos">Textos</NavLink>
         <button type="button" className="linklike" onClick={() => leave.mutate()}>

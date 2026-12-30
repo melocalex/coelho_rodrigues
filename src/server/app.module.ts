@@ -18,6 +18,7 @@ import { PeopleService } from './people/people.service.js';
 import { PlacesController } from './places/places.controller.js';
 import { RecordsController } from './records/records.controller.js';
 import { InboxController } from './submissions/inbox.controller.js';
+import { InboxService } from './submissions/inbox.service.js';
 import { SubmissionsController } from './submissions/submissions.controller.js';
 import { TextsController } from './texts/texts.controller.js';
 
@@ -44,6 +45,7 @@ import { TextsController } from './texts/texts.controller.js';
     KinshipService,
     AccessService,
     FileStore,
+    InboxService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],

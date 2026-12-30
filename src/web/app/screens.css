@@ -236,6 +236,22 @@ summary { cursor: pointer; min-height: 44px; padding: 9px 0; }
 .inbox strong { color: var(--green); font-size: 1.1rem; }
 .inbox b { grid-column: 2; grid-row: 1; font-size: 0.9rem; padding: 2px 10px; border-radius: 6px; background: var(--green-soft); color: var(--green); }
 .inbox small { grid-column: 1 / -1; color: var(--muted); }
+.inbox span { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.late { color: var(--red); font-weight: 700; }
+.queue { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.queue a { display: block; height: 100%; padding: 12px 14px; border-radius: 8px; background: var(--green-soft); color: inherit; text-decoration: none; }
+.queue b { font: 700 1.9rem/1.1 var(--title); }
+.queue strong, .queue small { display: block; }
+.queue strong { color: var(--green); }
+.admin .chips { margin-top: 14px; }
+.admin .submission { max-width: 920px; }
+.submission > :not(.compare) { max-width: 680px; }
+.compare { display: grid; gap: 0 32px; }
+.submission > .hint { margin-bottom: 14px; }
+.submission dl > .asked { margin: 0 -10px; padding-inline: 10px; background: #fdf1cd; border-radius: 6px; }
+.log { margin-bottom: 18px; }
+.log li { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.log time { flex: 0 0 8.5rem; color: var(--muted); }
 .submission dl > div { padding: 8px 0; border-top: 1px solid var(--line); }
 .submission dt { color: var(--muted); font-size: 0.95rem; }
 .submission dd { font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
@@ -274,6 +290,7 @@ summary { cursor: pointer; min-height: 44px; padding: 9px 0; }
 .daybar { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; margin-bottom: 18px; }
 .daybar h2 { grid-area: 1 / 1 / 2 / -1; margin: 0; text-align: center; }
 @media (min-width: 760px) {
+  .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .daybar { grid-template-columns: auto 1fr auto; }
   .daybar h2 { grid-area: 1 / 2; }
   .chapters, .turn { grid-template-columns: repeat(2, minmax(0, 1fr)); }

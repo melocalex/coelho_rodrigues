@@ -1,54 +1,43 @@
 import { Body, Controller, Delete, Get, Header, Inject, Param, ParseUUIDPipe, Patch, Query, Res, UseGuards } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
-import { inboxQuerySchema, submissionChangeSchema } from '../../shared/contracts.js';
+import { activityQuerySchema, inboxQuerySchema, submissionChangeSchema, type Action } from '../../shared/contracts.js';
 import { VolunteerGuard } from '../access/access.guard.js';
 import { notFound } from '../common/errors.js';
 import { parse } from '../common/parse.js';
 import { PrismaService } from '../common/prisma.service.js';
-import { contactOf, describe } from './describe.js';
-
-const PAGE = 30;
+import { InboxService } from './inbox.service.js';
 
 /** Os envios trazem nome, e-mail e telefone. Toda rota daqui exige a sessão do voluntário. */
 @Controller('v1/inbox')
 @UseGuards(VolunteerGuard)
 export class InboxController {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(InboxService) private readonly inbox: InboxService,
+  ) {}
 
   @Get()
   @Header('cache-control', 'no-store')
-  async list(@Query() query: unknown) {
-    const { status, cursor } = parse(inboxQuerySchema, query);
-    const [rows, groups] = await Promise.all([
-      this.prisma.submission.findMany({
-        where: { status },
-        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-        take: PAGE + 1,
-        ...(cursor && { cursor: { id: cursor }, skip: 1 }),
-        select: { id: true, protocol: true, kind: true, status: true, payload: true, createdAt: true },
-      }),
-      this.prisma.submission.groupBy({ by: ['status'], _count: true }),
-    ]);
-    const count = (name: string): number => groups.find((group) => group.status === name)?._count ?? 0;
-    const items = rows.slice(0, PAGE).map(({ payload, createdAt, ...row }) => ({ ...row, name: contactOf(payload).name, createdAt: createdAt.toISOString() }));
-    return {
-      items,
-      next: rows.length > PAGE ? (items.at(-1)?.id ?? null) : null,
-      counts: { novo: count('novo'), andamento: count('andamento'), resolvido: count('resolvido') },
-    };
+  list(@Query() query: unknown) {
+    return this.inbox.list(parse(inboxQuerySchema, query));
+  }
+
+  @Get('summary')
+  @Header('cache-control', 'no-store')
+  summary() {
+    return this.inbox.summary();
+  }
+
+  @Get('activity')
+  @Header('cache-control', 'no-store')
+  activity(@Query() query: unknown) {
+    return this.inbox.activity(parse(activityQuerySchema, query).cursor);
   }
 
   @Get(':id')
   @Header('cache-control', 'no-store')
-  async detail(@Param('id', ParseUUIDPipe) id: string) {
-    const row = await this.prisma.submission.findUnique({ where: { id }, omit: { photo: true } });
-    if (!row) throw notFound('Este envio');
-    const [person, withPhoto] = await Promise.all([
-      row.personId === null ? null : this.prisma.person.findUnique({ where: { id: row.personId }, select: { id: true, name: true } }),
-      this.prisma.submission.count({ where: { id, photo: { not: null } } }),
-    ]);
-    const { payload, createdAt, personId: _personId, ...rest } = row;
-    return { ...rest, createdAt: createdAt.toISOString(), contact: contactOf(payload), lines: describe(payload), person, hasPhoto: withPhoto > 0 };
+  detail(@Param('id', ParseUUIDPipe) id: string) {
+    return this.inbox.detail(id);
   }
 
   @Get(':id/photo')
@@ -61,16 +50,29 @@ export class InboxController {
   @Patch(':id')
   async change(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
     const data = parse(submissionChangeSchema, body);
-    const { count } = await this.prisma.submission.updateMany({ where: { id }, data });
-    if (count === 0) throw notFound('Este envio');
+    const { protocol } = await this.find(id);
+    const actions: Action[] = [...(data.status ? [data.status] : []), ...(data.note === undefined ? [] : ['anotacao' as const])];
+    await this.prisma.$transaction([
+      this.prisma.submission.update({ where: { id }, data }),
+      this.prisma.activity.createMany({ data: actions.map((action) => ({ action, subject: protocol, submissionId: id })) }),
+    ]);
     return { done: true };
   }
 
-  /** Apaga de vez, com contato e foto. Serve para lixo e para quem pede a exclusão dos seus dados. */
+  /** Apaga de vez, com contato e foto. Serve para lixo e para quem pede a exclusão dos seus dados. O histórico guarda só o protocolo. */
   @Delete(':id')
   async remove(@Param('id', ParseUUIDPipe) id: string) {
-    const { count } = await this.prisma.submission.deleteMany({ where: { id } });
-    if (count === 0) throw notFound('Este envio');
+    const { protocol } = await this.find(id);
+    await this.prisma.$transaction([
+      this.prisma.submission.delete({ where: { id } }),
+      this.prisma.activity.create({ data: { action: 'apagado', subject: protocol } }),
+    ]);
     return { done: true };
+  }
+
+  private async find(id: string) {
+    const row = await this.prisma.submission.findUnique({ where: { id }, select: { protocol: true } });
+    if (!row) throw notFound('Este envio');
+    return row;
   }
 }

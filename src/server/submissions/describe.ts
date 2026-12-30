@@ -6,9 +6,10 @@ interface Line {
 }
 
 const LABELS: Record<string, string> = {
+  field: 'O que corrigir', suggestion: 'Informação correta',
   relation: 'Parentesco', person: 'Pessoa', name: 'Nome', sex: 'Sexo', living: 'Está viva', birth: 'Nascimento', birthPlace: 'Local de nascimento',
   death: 'Falecimento', deathPlace: 'Local de falecimento', occupation: 'Profissão', spouseName: 'Cônjuge', children: 'Filho', source: 'Fonte',
-  field: 'O que corrigir', suggestion: 'Informação correta', city: 'Cidade', state: 'Estado ou país', subject: 'Assunto', message: 'Mensagem',
+  city: 'Cidade', state: 'Estado ou país', subject: 'Assunto', message: 'Mensagem',
 };
 /** O Postgres guarda o JSON sem a ordem do formulário. A ordem de leitura é a de LABELS. */
 const ORDER = Object.keys(LABELS);
@@ -51,4 +52,27 @@ export function contactOf(payload: unknown): { name: string; email: string; phon
   const contact = isRecord(payload) && isRecord(payload.contact) ? payload.contact : {};
   const text = (key: string): string => (typeof contact[key] === 'string' ? contact[key] : '');
   return { name: text('name'), email: text('email'), phone: text('phone') };
+}
+
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/** O nome de quem a família quer incluir, para procurar repetidos no acervo. */
+export function proposedName(payload: unknown): string {
+  return isRecord(payload) && payload.kind === 'familia' && isRecord(payload.person) ? textOf(payload.person.name) : '';
+}
+
+export const correctedField = (payload: unknown): string => (isRecord(payload) && payload.kind === 'correcao' ? textOf(payload.field) : '');
+
+const GIST_MAX = 110;
+/** Uma linha que diz o que o envio pede, sem abrir. */
+export function gistOf(payload: unknown, personName: string): string {
+  if (!isRecord(payload)) return '';
+  const known = (key: string): string => VALUES[key]?.[textOf(payload[key])] ?? textOf(payload[key]);
+  const gist = {
+    familia: `${proposedName(payload)}, ${known('relation').toLowerCase()} de ${personName}`,
+    correcao: `${known('field')} de ${personName}: ${textOf(payload.suggestion)}`,
+    associacao: `Quer se associar. ${textOf(payload.city)}, ${textOf(payload.state)}`,
+    contato: `${known('subject')}: ${textOf(payload.message)}`,
+  }[textOf(payload.kind)] ?? '';
+  return gist.length > GIST_MAX ? `${gist.slice(0, GIST_MAX).trimEnd()}…` : gist;
 }

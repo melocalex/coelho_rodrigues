@@ -29,7 +29,7 @@ test('envio chega ao painel, muda de situação, recebe anotação e é apagado'
   await expect(page.getByText('cerca de 2001')).toBeVisible();
   await expect(page.getByText('João Teste Silva')).toBeVisible();
   await expect(page.getByText('<b>Certidão</b>')).toBeVisible();
-  await expect(page.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/5589999990000');
+  await expect(page.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', new RegExp(`^https://wa.me/5589999990000\\?text=.*${protocol}`));
   await page.getByLabel('Anotação dos voluntários').fill('Conferir na paróquia.');
   await page.getByRole('button', { name: 'Salvar anotação' }).click();
   await expect(page.getByRole('button', { name: 'Salvar anotação' })).toBeDisabled();
@@ -45,6 +45,35 @@ test('envio chega ao painel, muda de situação, recebe anotação e é apagado'
   await page.goto('/admin?situacao=resolvido');
   await expect(page.getByRole('radio', { name: /Resolvidos \(\d+\)/ })).toBeVisible();
   await expect(page.getByRole('link', { name: new RegExp(protocol) })).toHaveCount(0);
+});
+
+test('correção mostra o acervo de hoje ao lado do que foi enviado, e a fila diz o que falta', async ({ page }, info) => {
+  const mail = `${info.project.name}@example.com`;
+  const contact = { name: 'Fátima Conferência', email: mail, phone: '' };
+  const send = async (data: object): Promise<string> => (await (await page.request.post('/v1/submissions', { data: { ...data, contact, consent: true } })).json()).protocol;
+  const first = await send({ kind: 'correcao', personId: 11_855, field: 'nascimento', suggestion: 'Nasceu em 3 de março.', source: 'Livro inventado' });
+  const second = await send({ kind: 'contato', subject: 'duvida', message: 'Mandei uma correção e quero saber dela.' });
+  await enter(page, '/admin');
+  await expect(page).toHaveTitle(/^\(\d+\) Painel/);
+  await page.getByRole('button', { name: 'Correção', exact: true }).click();
+  await expect(page.getByRole('link', { name: new RegExp(first) })).toContainText('Nascimento de');
+  await expect(page.getByRole('link', { name: new RegExp(second) })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Todos', exact: true }).click();
+  await page.getByLabel('Achar um envio').fill('FATIMA conferencia');
+  await expect(page.getByText('Resultado em todas as situações.')).toBeVisible();
+  await expect(page.locator('.inbox').getByRole('link').filter({ hasNotText: 'Fátima' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: new RegExp(second) })).toBeVisible();
+  await shot(page, info, 'painel-fila');
+  await page.getByRole('link', { name: new RegExp(first) }).click();
+  await expect(page.getByRole('heading', { name: 'No acervo hoje' })).toBeVisible();
+  await expect(page.locator('.compare .asked')).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'Contato, de Fátima Conferência' }).first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Em andamento' }).check();
+  await expect(page.locator('.log').last().getByText('Em andamento', { exact: true })).toBeVisible();
+  await shot(page, info, 'painel-estudo');
+  await page.goto('/admin/historico');
+  await expect(page.getByRole('link', { name: first })).toBeVisible();
+  await shot(page, info, 'painel-historico');
 });
 
 test('texto editado no painel aparece no site e volta ao de fábrica', async ({ page, browser, baseURL }, info) => {

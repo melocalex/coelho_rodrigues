@@ -150,6 +150,19 @@ model Submission {
   @@index([status, createdAt(sort: Desc), id])
 }
 
+/// O que mudou no painel e quando. Nunca guarda nome, contato ou conteúdo.
+model Activity {
+  id           Int      @id @default(autoincrement())
+  /// Uma das `ACTIONS` de `src/shared/contracts.ts`.
+  action       String
+  /// Protocolo do envio, seção do texto ou título do arquivo.
+  subject      String
+  submissionId String?
+  createdAt    DateTime @default(now())
+
+  @@index([submissionId])
+}
+
 /// Seção de texto editada no painel. As seções e o texto de fábrica ficam em `src/shared/texts.ts`.
 model SiteText {
   section   String   @id
