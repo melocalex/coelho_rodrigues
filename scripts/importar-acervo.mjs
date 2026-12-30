@@ -87,7 +87,7 @@ const rows = [...people.values()].map((person) => {
     baptism: date(person.baptism).text, baptismPlace: placeText(person.baptism?.place), burial: date(person.burial).text, burialPlace: placeText(person.burial?.place),
     occupation: person.occupation, notes: person.notes, familySearchId: person.familySearchId?.toUpperCase(), photo: person.photo,
     fatherId: person.father, motherId: person.mother, birthOrder: order.get(person.id),
-    searchName: normalize(`${person.name} ${person.nickname ?? ''} ${person.birthName ?? ''}`), searchPlace: search(birthPlace, deathPlace),
+    searchName: normalize(`${person.name} ${person.nickname ?? ''} ${(dead.has(person.id) && person.birthName) || ''}`), searchPlace: search(birthPlace, deathPlace),
     searchOccupation: search(person.occupation), searchNotes: search(person.notes),
   };
 });
@@ -120,8 +120,10 @@ const columns = Object.keys(PERSON);
 const sourced = { birthDate: 'nascimento', birthYear: 'nascimento', birthLabel: 'nascimento', deathDate: 'falecimento', deathYear: 'falecimento', deathLabel: 'falecimento' };
 const update = columns.filter((key) => key !== 'id').map((key) => {
   if (sourced[key]) return `"${key}" = CASE WHEN EXISTS (SELECT 1 FROM "Evidence" e WHERE e."personId" = old.id AND e.field = '${sourced[key]}') OR excluded."${key.slice(0, 5)}Year" IS NULL THEN old."${key}" ELSE excluded."${key}" END`;
+  // Sem data na ficha, vale a do histórico já conferido, do século XVIII. A folga evita confiar em data imprecisa.
+  // O nome de nascimento de quem está vivo não entra na busca: achar por ele já o revelaria.
   // Se a ADVC tirou um falecimento lançado por engano, a pessoa volta a ficar protegida.
-  if (key === 'living') return `living = excluded.living AND COALESCE(old."birthYear", 9999) > ${LAST_DEAD_YEAR}`;
+  if (key === 'living') return `living = excluded.living AND (excluded."birthYear" IS NOT NULL OR COALESCE(old."birthYear", 9999) > ${LAST_DEAD_YEAR - 50})`;
   return `"${key}" = ${key === 'name' || key === 'sex' || key.startsWith('search') ? `excluded."${key}"` : `COALESCE(excluded."${key}", old."${key}")`}`;
 });
 console.log(`

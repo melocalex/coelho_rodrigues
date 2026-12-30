@@ -331,9 +331,18 @@ test('fichas do site antigo: vínculos, datas e quem está vivo', async ({ reque
     { id: 800_001, name: 'Fulano Fictício', nickname: 'Lano', sex: 'M', living: false, birthDate: '1883-02-14', birthPlace: 'Jaicós, Piauí, Brasil', occupation: 'Vaqueiro' },
     // Casou em 1910: já faleceu, mesmo sem data. A foto não diz o sexo; o casamento diz.
     { id: 800_002, sex: 'F', living: false, photo: 'f800002.jpg', notes: "Nome com 'aspas'; DROP TABLE." },
-    { id: 800_003, sex: 'F', living: true, birthDate: '1950-02-01', fatherId: 800_001, motherId: 800_002, birthOrder: 1 },
+    { id: 800_003, sex: 'F', living: true, birthDate: '1950-02-01', fatherId: 800_001, motherId: 800_002, birthOrder: 1, birthName: 'Sigilosa de Batismo', searchName: 'sicrana ficticia' },
   ]);
   expect(couples).toEqual([{ aId: 800_001, bId: 800_002, label: '1910' }]);
+
+  // Data aberta ou faixa larga não prova que alguém já faleceu.
+  const child = await readFile('test/e2e/filha-antiga.html', 'utf8');
+  for (const [text, living] of [['DEPOIS DE 1890', true], ['ENTRE 1910 E 1930', true], ['APROX 1912', true], ['ENTRE 1880 E 1890', false]] as const) {
+    await writeFile(`${folder}/paginas/800/800003.html.gz`, gzipSync(Buffer.from(child.replace('01-02-1950', text), 'latin1')));
+    const again = await promisify(execFile)('node', ['scripts/importar-acervo.mjs', `--pasta=${folder}`]);
+    const rows: unknown = JSON.parse(Buffer.from(again.stdout.match(/decode\('([^']+)'/)?.[1] ?? '', 'base64').toString());
+    expect(rows, text).toMatchObject([{}, {}, { id: 800_003, living }]);
+  }
 });
 
 test('aniversários do site antigo: quem pode estar vivo não sai do script', async ({ request: _request }, info) => {

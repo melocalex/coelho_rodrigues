@@ -2,9 +2,12 @@
 
 /** Ninguém nascido até este ano está vivo. */
 export const LAST_DEAD_YEAR = new Date().getFullYear() - 110;
-const YEARS = { married: 12, parent: 12, motherAtMost: 60, fatherAtMost: 90 };
+const YEARS = { about: 10, married: 12, parent: 12, motherAtMost: 60, fatherAtMost: 90 };
 
-/** “31-12-1890” é um dia; “1783”, um ano; “ENTRE 1745 E 1746” fica como está, em minúsculas. */
+/**
+ * `latest` é o ano mais tarde que a data permite. “Depois de 1890” não tem esse teto.
+ * “31-12-1890” é um dia; “1783”, um ano; “ENTRE 1745 E 1746” fica como está, em minúsculas.
+ */
 export function readDate(source) {
   const text = source?.replace(/\s+/g, ' ').trim();
   // “Sim” só diz que aconteceu.
@@ -13,12 +16,14 @@ export function readDate(source) {
   if (day) {
     const date = `${year}-${month}-${day}`;
     const real = new Date(`${date}T00:00:00Z`);
-    if (!Number.isNaN(real.getTime()) && real.toISOString().startsWith(date)) return { date, year: Number(year), text: `${day}/${month}/${year}` };
+    if (!Number.isNaN(real.getTime()) && real.toISOString().startsWith(date)) return { date, year: Number(year), latest: Number(year), text: `${day}/${month}/${year}` };
   }
-  if (/^\d{4}$/.test(text)) return { year: Number(text), text };
+  if (/^\d{4}$/.test(text)) return { year: Number(text), latest: Number(text), text };
   const label = text.toLowerCase().replace(/^(aprox\.?|aproximadamente|c\.|ca\.|por volta de) /, 'cerca de ');
-  const found = Number(text.match(/\b\d{4}\b/)?.[0]) || undefined;
-  return { year: found, label, text: label, odd: !/^(entre \d{4} e \d{4}|(antes|depois|cerca) de \d{4})$/.test(label) };
+  const years = [...text.matchAll(/\b\d{4}\b/g)].map(([year]) => Number(year));
+  const exact = /^(entre \d{4} e|antes de) \d{4}$/.test(label);
+  const latest = exact ? Math.max(...years) : /^cerca de \d{4}$/.test(label) ? years[0] + YEARS.about : undefined;
+  return { year: years[0], latest, label, text: label, odd: !/^(entre \d{4} e \d{4}|(antes|depois|cerca) de \d{4})$/.test(label) };
 }
 
 export const placeText = (text) => text?.replace(/\s+/g, ' ').trim() || undefined;
@@ -37,11 +42,13 @@ export function isDead(people, unions) {
     return true;
   };
   for (const [id, person] of people) {
-    const year = readDate(person.birth?.date).year ?? readDate(person.baptism?.date).year;
-    if (year) own.set(id, year);
+    const birth = readDate(person.birth?.date);
+    const { year, latest: last } = birth.year ? birth : readDate(person.baptism?.date);
+    // Data aberta e antiga não decide sozinha: os parentes podem decidir.
+    if (last || year > LAST_DEAD_YEAR) own.set(id, last ?? Infinity);
   }
-  for (const [id, person] of people) limit(id, readDate(person.death?.date).year ?? readDate(person.burial?.date).year);
-  for (const { pair, marriage } of unions) for (const id of pair) limit(id, readDate(marriage?.date).year - YEARS.married);
+  for (const [id, person] of people) limit(id, readDate(person.death?.date).latest ?? readDate(person.burial?.date).latest);
+  for (const { pair, marriage } of unions) for (const id of pair) limit(id, readDate(marriage?.date).latest - YEARS.married);
   const bound = (id) => own.get(id) ?? latest.get(id);
   for (let changed = true; changed; ) {
     changed = false;
@@ -50,7 +57,7 @@ export function isDead(people, unions) {
         if (!parent) continue;
         if (bound(id) && limit(parent, bound(id) - YEARS.parent)) changed = true;
         if (bound(parent) && limit(id, bound(parent) + atMost)) changed = true;
-        const parentDeath = readDate(people.get(parent)?.death?.date).year;
+        const parentDeath = readDate(people.get(parent)?.death?.date).latest;
         if (parentDeath && limit(id, parentDeath + 1)) changed = true;
       }
     }
