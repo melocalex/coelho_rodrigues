@@ -4,13 +4,17 @@ import { Injectable } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 
 /*
- * Modelo de ameaça da área dos voluntários.
+ * Modelo de ameaça do painel dos voluntários.
+ * O que a chave abre: nome, e-mail, telefone e foto de quem enviou formulários; a exclusão deles; os arquivos
+ * públicos; e os textos do site. O quadro de doações fica de fora. Ainda assim, quem tem
+ * a chave pode escrever um pedido falso em outra seção: trocar a chave e voltar ao texto de fábrica resolvem.
  * - Adivinhar a chave: ela é sorteada na instalação (144 bits) e a entrada aceita poucas tentativas por minuto.
  * - Roubar a sessão pela tela: o cookie é HttpOnly e nunca contém a chave.
  * - Usar a sessão a partir de outro site: SameSite=Strict, e as rotas de escrita exigem tipos que o navegador
  *   não envia para outra origem sem permissão.
  * - Sessão esquecida: vale 8 horas. Trocar a chave derruba todas.
- * - Limite aceito: há uma chave só, sem nome de quem entrou. Contas pessoais exigem outra etapa.
+ * - Texto malicioso: a tela nunca interpreta HTML, e link salvo no painel só pode ser https.
+ * - Limite aceito: há uma chave só. Não dá para saber quem leu, mudou ou apagou. Contas pessoais exigem outra etapa.
  */
 const SESSION_MS = 8 * 60 * 60_000;
 const COOKIE = 'voluntario';

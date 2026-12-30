@@ -51,6 +51,7 @@ test('doações, doadores, notícias e links abrem em aba nova', async ({ page, 
   await page.getByRole('button', { name: 'Copiar chave PIX' }).click();
   await expect(page.getByText('Chave PIX: copiado.')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('41246426000107');
+  await expect(page.getByRole('img', { name: /QR code do PIX/ })).toBeVisible();
   const outside = page.locator('main a[href^="http"]');
   expect(await outside.count()).toBeGreaterThan(15);
   expect(await outside.evaluateAll((links) => links.filter((link) => link.getAttribute('target') !== '_blank').length)).toBe(0);

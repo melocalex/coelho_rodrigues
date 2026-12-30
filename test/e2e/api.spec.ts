@@ -46,6 +46,11 @@ test.describe('quem está vivo não aparece por caminhos laterais', () => {
     expect(list).not.toMatch(/Teresa|Lugar fictício/);
   });
 
+  test('casamento com alguém vivo não sai na página do falecido', async ({ request }) => {
+    const body = await (await request.get('/v1/people/900015')).text();
+    expect(body).not.toMatch(/1968|Lugar fictício/);
+  });
+
   test('a lista de lugares não conta quem está vivo', async ({ request }) => {
     const { items } = await (await request.get('/v1/places?limit=100')).json();
     for (const place of items.slice(0, 5)) {
@@ -92,6 +97,13 @@ test.describe('área dos voluntários', () => {
     for (const section of ['pix', '__proto__', 'constructor']) expect((await request.put(`/v1/texts/${section}`, { data: {} })).status(), section).toBe(404);
   });
 
+  test('o quadro de doações não muda pelo painel', async ({ request }) => {
+    await request.post('/v1/session', { data: { key: process.env.ACCESS_KEY ?? 'chave-usada-so-nos-testes' } });
+    const texts = await (await request.get('/v1/texts')).json();
+    const { fields, items } = texts.associacao;
+    expect((await request.put('/v1/texts/associacao', { data: { fields: { ...fields, doacao: 'PIX novo' }, items } })).status()).toBe(400);
+  });
+
   test('cookie inventado ou vencido não abre a área', async ({ request }) => {
     const past = String(Date.now() - 1000);
     const future = String(Date.now() + 1e9);
@@ -107,6 +119,8 @@ test.describe('área dos voluntários', () => {
     const html = Buffer.from('<script>alert(1)</script>');
     expect((await request.post(upload, { headers, data: html })).status()).toBe(400);
     expect((await request.post('/v1/files?title=Teste&fileName=a.html', { headers, data: html })).status()).toBe(400);
+    const gone = await request.delete('/v1/session', { headers: { 'x-forwarded-proto': 'https' } });
+    expect(gone.headers()['set-cookie'], 'sem proxy, o cabeçalho é ignorado').not.toMatch(/Secure/);
   });
 });
 

@@ -20,12 +20,15 @@ export const summarySelect = {
 
 export type SummaryRow = Prisma.PersonGetPayload<{ select: typeof summarySelect }>;
 
+/** “1680” pede “em”; “entre 1745 e 1746” e “cerca de 1630” não. */
+const when = (date: string): string => (/^\d/.test(date) ? `em ${date}` : date);
+
 function lifespan(row: SummaryRow): string | null {
   const birth = row.birthLabel ?? row.birthYear?.toString();
   const death = row.deathLabel ?? row.deathYear?.toString();
   if (birth && death) return `${birth} – ${death}`;
-  if (birth) return `n. ${birth}`;
-  return death ? `f. ${death}` : null;
+  if (birth) return `nasceu ${when(birth)}`;
+  return death ? `faleceu ${when(death)}` : null;
 }
 
 /** Única porta de saída de uma pessoa. É aqui que os dados de quem está vivo ficam ocultos. */

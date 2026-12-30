@@ -59,5 +59,6 @@ export const sampleUnions: Prisma.UnionCreateManyInput[] = [
   { aId: 900006, bId: 900008, label: '1872', place: PAULISTANA },
   { aId: 900009, bId: 900011, label: '1904', place: PAULISTANA },
   { aId: 900012, bId: 900014, label: '1935', place: PAULISTANA },
-  { aId: 900015, bId: 900017 },
+  // Teresa está viva: esta data e este lugar não podem sair da API. Os testes conferem.
+  { aId: 900015, bId: 900017, label: '1968', place: 'Lugar fictício reservado' },
 ];

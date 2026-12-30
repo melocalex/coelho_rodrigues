@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import type { PersonDetail } from '../../../shared/contracts';
+import { ROOT_PERSON_ID, type PersonDetail } from '../../../shared/contracts';
 import { api } from '../../app/api';
 import { remember, setMe, useMe } from '../../app/stored';
 import { ExternalLink } from '../../ui/external-link';
 import { Icon } from '../../ui/icon';
-import { Avatar, Badges, PersonLink } from '../../ui/person';
+import { Badges, PersonLink } from '../../ui/person';
+import { Restored } from '../../ui/restored';
 import { Loaded } from '../../ui/states';
 import { useTitle } from '../../ui/use-title';
 import { FactList } from './fact-list';
@@ -27,7 +28,7 @@ function Profile({ person }: { person: PersonDetail }) {
     <article>
       <header className="profile">
         <div className="page">
-          <Avatar person={person} />
+          {person.id === ROOT_PERSON_ID && <Restored name="valerio" size={[1008, 1491]} alt="Retrato desenhado de Valério, de barba longa e paletó claro." />}
           <div>
             <h1>{person.name}</h1>
             <p>
@@ -187,19 +188,22 @@ function Family({ person }: { person: PersonDetail }) {
         <section>
           <h2>Pais</h2>
           <ul className="people">
-            {parents.map(({ who, label }) => who && <li key={who.id}><PersonLink person={who} label={label} /></li>)}
+            {parents.map(({ who, label }) => who && <li key={who.id}><PersonLink person={who} role={label} /></li>)}
           </ul>
         </section>
       )}
       {person.families.map((family) => (
         <section key={family.spouse?.id ?? 'sem-conjuge'}>
-          <h2>{family.spouse ? 'Casamento e filhos' : 'Filhos'}</h2>
           {family.spouse && (
-            <ul className="people">
-              <li>
-                <PersonLink person={family.spouse} label={`${family.spouse.sex === 'F' ? 'Esposa' : 'Marido'}${family.label ? ` · ${family.label}` : ''}`} />
-              </li>
-            </ul>
+            <>
+              <h2>Casamento</h2>
+              {family.label && <p className="hint">{family.label[0]?.toUpperCase() + family.label.slice(1)}.</p>}
+              <ul className="people">
+                <li>
+                  <PersonLink person={family.spouse} role={family.spouse.sex === 'F' ? 'Esposa' : 'Marido'} />
+                </li>
+              </ul>
+            </>
           )}
           <Children people={family.children} />
         </section>
@@ -210,7 +214,7 @@ function Family({ person }: { person: PersonDetail }) {
           <ul className="people">
             {person.siblings.map((sibling) => (
               <li key={sibling.id}>
-                <PersonLink person={sibling} />
+                <PersonLink person={sibling} role={sibling.sex === 'F' ? 'Irmã' : 'Irmão'} />
               </li>
             ))}
           </ul>
@@ -225,12 +229,17 @@ const CHILDREN_SHOWN = 6;
 function Children({ people }: { people: PersonDetail['siblings'] }) {
   const [all, setAll] = useState(false);
   const shown = all ? people : people.slice(0, CHILDREN_SHOWN);
+  if (people.length === 0) return null;
+  // Com alguém vivo na lista, dizer que ela segue a idade entregaria a posição dessa pessoa.
+  const byAge = people.length > 1 && !people.some((child) => child.living);
   return (
     <>
-      <ol className="people children">
+      <h2>{people.length === 1 ? '1 filho' : `${people.length} filhos`}</h2>
+      {byAge && <p className="hint">Do mais velho ao mais novo.</p>}
+      <ol className="people">
         {shown.map((child) => (
           <li key={child.id}>
-            <PersonLink person={child} label={child.childCount > 0 ? `${child.childCount} ${child.childCount === 1 ? 'filho' : 'filhos'} no acervo` : undefined} />
+            <PersonLink person={child} role={child.sex === 'F' ? 'Filha' : 'Filho'} extra={child.childCount > 0 ? `${child.childCount} ${child.childCount === 1 ? 'filho' : 'filhos'} no site` : undefined} />
           </li>
         ))}
       </ol>

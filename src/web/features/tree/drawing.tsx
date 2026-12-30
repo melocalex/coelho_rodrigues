@@ -76,7 +76,7 @@ export function Drawing({ root, up = false, open, onToggle }: Props) {
                 <li key={key} className={`card ${person.sex === 'F' ? 'f' : 'm'} ${depth === 0 ? 'root' : ''} ${direction}`} style={{ left: x - CARD.width / 2, top: y - CARD.height / 2, width: CARD.width, height: CARD.height }}>
                   <Link to={`/pessoa/${person.id}`} draggable={false}>
                     <strong>{person.name}</strong>
-                    <small>{person.living ? 'dados protegidos' : person.lifespan}</small>
+                    <small>{person.living ? 'dados protegidos' : person.lifespan?.replace(/^nasceu (em )?/, 'n. ')}</small>
                   </Link>
                   {onToggle && person.childCount > 0 && (
                     <button type="button" aria-expanded={open?.has(person.id)} aria-label={`${open?.has(person.id) ? 'Fechar' : 'Abrir'} os filhos de ${person.name}`} onClick={() => onToggle(person)}>

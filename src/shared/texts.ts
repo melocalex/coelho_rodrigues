@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /*
  * Os textos do site que o painel pode mudar. Cada seção diz seus campos, seus limites e o texto de fábrica.
- * O banco guarda só as seções editadas. PIX e conta não estão aqui de propósito: veja AGENTS.md, Segurança.
+ * O banco guarda só as seções editadas. O quadro de doações inteiro, com PIX e conta, não está aqui de propósito: veja AGENTS.md, Segurança.
  */
 
 interface Field {
@@ -120,7 +120,6 @@ export const SECTIONS = {
     page: '/associacao',
     fields: {
       apresentacao: { label: 'Apresentação', max: 900, long: true },
-      doacao: { label: 'Texto das doações', max: 300 },
       agradecimento: { label: 'Texto dos doadores', max: 200 },
       patrocinio: { label: 'Texto dos patrocinadores', max: 300 },
     },
@@ -128,7 +127,6 @@ export const SECTIONS = {
     defaults: {
       fields: {
         apresentacao: 'A Associação dos Descendentes de Valério Coelho (ADVC) fica em Paulistana, no Piauí. Ela organiza os encontros, mantém a árvore e apoia livros sobre a família.',
-        doacao: 'Mensalidades e doações mantêm o site, os encontros e as pesquisas.',
         agradecimento: 'Obrigado a quem ajuda a manter esta memória.',
         patrocinio: 'Anuncie aqui a sua empresa e torne-se também um colaborador deste site.',
       },

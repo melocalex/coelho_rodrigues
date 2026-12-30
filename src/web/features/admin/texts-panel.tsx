@@ -20,7 +20,7 @@ export function TextsPanel() {
           );
         })}
       </ul>
-      <p className="hint">PIX e conta da associação não mudam por aqui. Assim, quem tiver a chave não consegue desviar uma doação.</p>
+      <p className="hint">O quadro de doações, com PIX e conta, não muda por aqui. É uma proteção contra desvio.</p>
     </section>
   );
 }

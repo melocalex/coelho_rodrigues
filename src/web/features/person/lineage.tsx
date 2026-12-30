@@ -10,7 +10,7 @@ export function Lineage({ person }: { person: PersonDetail }) {
       <ol className="lineage">
         {person.lineage.map((step, i) => (
           <li key={step.id}>
-            <PersonLink person={step} label={`${i + 1}ª geração`} />
+            <PersonLink person={step} role={`${i + 1}ª geração`} />
           </li>
         ))}
       </ol>

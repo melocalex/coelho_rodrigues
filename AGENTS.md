@@ -103,7 +103,7 @@ Regras:
 6. Nada temporário sem data e dono.
 7. Nunca desligue a verificação de TLS.
 8. Dados bancários da ADVC ficam só em `features/association/association.ts`, iguais aos do site oficial dela.
-   Não os ponha no painel: a chave é compartilhada, e quem a tivesse poderia desviar doações.
+   Não ponha nada desse quadro no painel, nem a frase: a chave é compartilhada, e quem a tivesse poderia desviar doações.
 9. A única área com acesso é o painel, em `/admin` (`src/server/access`). Rota dele leva `VolunteerGuard` e teste sem sessão. A chave vem de `ACCESS_KEY` ou de um arquivo.
 10. Arquivo enviado passa por tipo, assinatura e tamanho antes de ser gravado.
 

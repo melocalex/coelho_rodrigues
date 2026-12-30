@@ -7,6 +7,7 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { AppModule } from './app.module.js';
 
 const webRoot = resolve('dist/web');
+const proxies = Number(process.env.TRUST_PROXY ?? 0);
 
 const app = await NestFactory.create<NestFastifyApplication>(
   AppModule,
@@ -15,7 +16,7 @@ const app = await NestFactory.create<NestFastifyApplication>(
     bodyLimit: 3 * 1024 * 1024,
     // Atrás de um proxy, o limite de pedidos precisa do IP do visitante. Sem proxy, o cabeçalho seria forjável.
     // O valor é o número de proxies: só o endereço que o último deles anotou vale.
-    trustProxy: (_address, hop) => hop < Number(process.env.TRUST_PROXY ?? 0),
+    trustProxy: proxies > 0 ? (_address, hop) => hop < proxies : false,
   }),
 );
 const fastify = app.getHttpAdapter().getInstance();

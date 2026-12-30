@@ -7,5 +7,8 @@ export const BANK = [
   { label: 'Agência', value: '1110-X' },
   { label: 'Conta corrente', value: '36589-0' },
 ];
-/** A chave PIX da ADVC é o CNPJ. Os bancos esperam só os números. */
+/**
+ * A chave PIX da ADVC é o CNPJ. Os bancos esperam só os números.
+ * `public/imagens/pix.svg` é o QR code desta chave, sem valor. Mudou a chave? Gere o QR de novo e leia-o para conferir.
+ */
 export const PIX_KEY = '41246426000107';

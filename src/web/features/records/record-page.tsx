@@ -35,7 +35,7 @@ export function RecordPage() {
               <ul className="people">
                 {record.people.map(({ role, person }) => (
                   <li key={person.id}>
-                    <PersonLink person={person} label={role} />
+                    <PersonLink person={person} role={role} />
                   </li>
                 ))}
               </ul>

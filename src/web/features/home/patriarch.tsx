@@ -13,7 +13,7 @@ export function Patriarch() {
     <section className="patriarch">
       <div className="page">
         <div className="intro">
-          <Restored name="valerio" alt="Retrato desenhado de Valério Coelho Rodrigues, de barba longa e paletó claro." />
+          <Restored name="valerio" size={[1008, 1491]} alt="Retrato desenhado de Valério Coelho Rodrigues, de barba longa e paletó claro." />
           <div>
             <h2>{texts.valerioTitulo}</h2>
             {paragraphs(texts.valerioTexto).map((text) => (

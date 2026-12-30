@@ -2,19 +2,6 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { PersonSummary } from '../../shared/contracts';
 
-const initials = (name: string): string => {
-  const words = name.split(' ').filter((word) => word.length > 2);
-  return `${words[0]?.[0] ?? ''}${words.length > 1 ? (words.at(-1)?.[0] ?? '') : ''}`;
-};
-
-export function Avatar({ person }: { person: PersonSummary }) {
-  return (
-    <span className={`avatar ${person.sex === 'F' ? 'f' : 'm'}`} aria-hidden="true">
-      {initials(person.name)}
-    </span>
-  );
-}
-
 export function Badges({ person }: { person: PersonSummary }) {
   return (
     <>
@@ -24,30 +11,39 @@ export function Badges({ person }: { person: PersonSummary }) {
   );
 }
 
-/** Nome, datas e lugar de uma pessoa. É a mesma peça em toda lista do site. */
-export function PersonBody({ person, label }: { person: PersonSummary; label?: ReactNode }) {
+interface Props {
+  person: PersonSummary;
+  /** Linha acima do nome. Use em lista na qual toda pessoa tem uma. */
+  label?: ReactNode;
+  /** Papel na família, em coluna própria à esquerda: “Pai”, “Filha”. */
+  role?: string;
+  /** Entra no fim da linha de datas. */
+  extra?: string | undefined;
+}
+
+/** Nome na primeira linha, datas e lugar na segunda. É a mesma peça em toda lista do site. */
+export function PersonBody({ person, label, role, extra }: Props) {
+  const details = [person.lifespan, person.birthPlace?.split(',')[0], extra].filter(Boolean).join(' · ');
   return (
     <>
-      <Avatar person={person} />
+      {role && <span className="role">{role}</span>}
       <span className="person-text">
-        {label && <small className="role">{label}</small>}
+        {label && <small>{label}</small>}
         <strong>
           {person.name}
           {person.nickname && <em> ({person.nickname})</em>}
         </strong>
-        {(person.lifespan || person.birthPlace) && (
-          <small>{[person.lifespan, person.birthPlace?.split(',')[0]].filter(Boolean).join(' · ')}</small>
-        )}
+        {details && <small>{details}</small>}
         <Badges person={person} />
       </span>
     </>
   );
 }
 
-export function PersonLink({ person, label }: { person: PersonSummary; label?: ReactNode }) {
+export function PersonLink(props: Props) {
   return (
-    <Link className="person" to={`/pessoa/${person.id}`}>
-      <PersonBody person={person} label={label} />
+    <Link className="person" to={`/pessoa/${props.person.id}`}>
+      <PersonBody {...props} />
     </Link>
   );
 }
