@@ -45,14 +45,18 @@ const yearOf = (text) => text.match(/\d{4}$/)?.[0] ?? '';
 const found = new Map();
 const skipped = new Set();
 function collect(html) {
+  const rows = new Set();
   for (const [row] of html.matchAll(/<tr>(?:(?!<\/tr>)[\s\S])*?numPessoa=\d+#familia[\s\S]*?<\/tr>/g)) {
     const id = Number(row.match(/numPessoa=(\d{1,9})#familia/)[1]);
+    rows.add(row.match(/numPessoa=\d+#familia/)[0]);
     const name = plain(row.match(/#familia>([\s\S]*?)<\/a>/)?.[1] ?? '');
     const dates = plain(row.match(/<div class="small m-0">([\s\S]*?)<\/div>/)?.[1] ?? '');
     // “✭nascimento – ✟falecimento”
     const birth = dates.match(/✭([\w-]*)/)?.[1] ?? '';
     const death = dates.match(/✟([\w-]*)/)?.[1] ?? '';
-    if (!death || !name) {
+    // Sem nome ou sem o traço entre as datas, a página mudou. Não dá para dizer que a pessoa não tem falecimento.
+    if (!name || !dates.includes('–')) throw new Error(`Não entendi a linha da pessoa ${id}. O site da ADVC mudou? Nada foi gravado.`);
+    if (!death) {
       skipped.add(id);
       found.delete(id);
       continue;
@@ -61,21 +65,26 @@ function collect(html) {
     const lifespan = years[0] && years[1] ? years.join('–') : years[0] ? `nasceu em ${years[0]}` : years[1] ? `faleceu em ${years[1]}` : '';
     found.set(id, { id, name, lifespan, birthDate: isoOf(birth), deathDate: isoOf(death) });
   }
+  // Quem tem foto aparece com dois links na mesma linha.
+  if (rows.size !== new Set(html.match(/numPessoa=\d+#familia/g)).size) throw new Error('Li menos pessoas do que a página tem. Nada foi gravado.');
 }
+const read = [];
 for (let i = 0; i < days; i += 1) {
   const date = new Date(first + i * DAY_MS);
+  read.push(`'${two(date.getUTCMonth() + 1)}-${two(date.getUTCDate())}'`);
   // 10 é nascimento e 11 é falecimento na busca do site antigo.
   for (const kind of file ? [10] : [10, 11]) collect(await load(date, kind));
   if (days > 1) console.error(`${two(date.getUTCDate())}/${two(date.getUTCMonth() + 1)}: ${found.size} pessoas até aqui`);
 }
-if (found.size + skipped.size === 0) throw new Error('Nenhuma pessoa lida. O site da ADVC mudou? Nada foi gravado.');
+if (found.size === 0) throw new Error('Nenhuma pessoa falecida lida. O site da ADVC mudou? Nada foi gravado.');
 console.error(`${found.size} pessoas falecidas. ${skipped.size} sem falecimento registrado ficaram de fora.`);
 
 // O texto vem de fora e vai em base64: nenhum nome consegue virar comando do banco.
 console.log('BEGIN;');
 const data = Buffer.from(JSON.stringify([...found.values()])).toString('base64');
-// Se a ADVC tirou um falecimento lançado por engano, a pessoa pode estar viva: ela sai daqui na mesma transação.
-if (skipped.size > 0) console.log(`DELETE FROM "OldSiteAnniversary" WHERE id IN (${[...skipped].join(', ')});`);
+// Os dias lidos são trocados por inteiro. Se a ADVC tirou um falecimento lançado por engano, a pessoa pode estar viva e sai daqui.
+console.log(`DELETE FROM "OldSiteAnniversary"
+WHERE substr("birthDate", 6, 5) IN (${read.join(', ')}) OR substr("deathDate", 6, 5) IN (${read.join(', ')}) OR id IN (${[0, ...skipped].join(', ')});`);
 console.log(`INSERT INTO "OldSiteAnniversary" (id, name, lifespan, "birthDate", "deathDate")
 SELECT id, name, lifespan, "birthDate", "deathDate"
 FROM jsonb_to_recordset(convert_from(decode('${data}', 'base64'), 'UTF8')::jsonb) AS new(id int, name text, lifespan text, "birthDate" text, "deathDate" text)

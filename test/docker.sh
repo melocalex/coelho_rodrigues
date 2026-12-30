@@ -26,8 +26,8 @@ curl -sf -o /dev/null "http://127.0.0.1:$PORTA/v1/submissions" -H 'content-type:
 check 'contato fora do log' "$(docker logs "$site" 2>&1 | grep -c teste@example.com || true)" 0
 
 # Uma importação antiga trouxe alguém com falecimento lançado por engano. A nova precisa tirar.
-q "insert into \"OldSiteAnniversary\" values (990002, 'Viva Sigilosa', '', '2015-12-31', null)" >/dev/null
-node scripts/importar-aniversarios.mjs --fonte=test/e2e/aniversarios-antigo.html 2>/dev/null | docker exec -i "$site" psql -q -h /tmp coelho_rodrigues
+q "insert into \"OldSiteAnniversary\" values (990002, 'Viva Sigilosa', '', '2015-12-31', null), (990004, 'Outra Sigilosa', '', '1990-06-01', '2020-12-31')" >/dev/null
+node scripts/importar-aniversarios.mjs --de=12-31 --fonte=test/e2e/aniversarios-antigo.html 2>/dev/null | docker exec -i "$site" psql -q -h /tmp coelho_rodrigues
 born="$(curl -sf "http://127.0.0.1:$PORTA/v1/anniversaries?month=12&day=31")"
 check 'aniversário do site antigo aparece' "$(grep -c '"id":990001,"kind":"nascimento","name":"Falecida' <<<"$born")" 1
 check 'quem pode estar vivo não aparece' "$(grep -c Sigilosa <<<"$born" || true)" 0

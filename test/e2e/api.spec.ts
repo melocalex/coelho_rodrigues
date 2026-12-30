@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 
@@ -247,13 +248,20 @@ function family({ birth = { precision: 'ano', value: '1970' }, ...change }: Reco
   };
 }
 
-test('aniversários do site antigo: quem pode estar vivo não sai do script', async () => {
-  const { stdout, stderr } = await promisify(execFile)('node', ['scripts/importar-aniversarios.mjs', '--fonte=test/e2e/aniversarios-antigo.html']);
+test('aniversários do site antigo: quem pode estar vivo não sai do script', async ({ request: _request }, info) => {
+  const { stdout, stderr } = await promisify(execFile)('node', ['scripts/importar-aniversarios.mjs', '--de=12-31', '--fonte=test/e2e/aniversarios-antigo.html']);
   expect(stderr).toContain('2 pessoas falecidas. 1 sem falecimento registrado ficaram de fora.');
-  expect(stdout, 'quem perdeu o falecimento sai do banco').toContain('DELETE FROM "OldSiteAnniversary" WHERE id IN (990002);');
+  expect(stdout, 'quem perdeu o falecimento sai do banco').toMatch(/DELETE FROM "OldSiteAnniversary"\n.*'12-31'.* OR id IN \(0, 990002\);/);
   const rows: unknown = JSON.parse(Buffer.from(stdout.match(/decode\('([^']+)'/)?.[1] ?? '', 'base64').toString());
   expect(rows).toEqual([
     { id: 990_001, name: "Falecida (d'Invencao)", lifespan: '1890–1962', birthDate: '1890-12-31', deathDate: '1962-04-05' },
     { id: 990_003, name: 'Sem Data', lifespan: 'nasceu em 1901', birthDate: '1901-12-31', deathDate: null },
   ]);
+  // Página que mudou de formato: o script para, sem mandar apagar nada.
+  const page = await readFile('test/e2e/aniversarios-antigo.html', 'utf8');
+  const changed = info.outputPath('mudou.html');
+  await writeFile(changed, page.replaceAll('small m-0', 'outra-classe'));
+  const failure = await promisify(execFile)('node', ['scripts/importar-aniversarios.mjs', `--fonte=${changed}`]).catch((error: { stdout: string; stderr: string }) => error);
+  expect(failure.stderr).toContain('Nada foi gravado');
+  expect(failure.stdout).toBe('');
 });
