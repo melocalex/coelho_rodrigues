@@ -24,6 +24,8 @@ test('envio chega ao painel, muda de situação, recebe anotação e é apagado'
   const { protocol } = await sent.json();
   await enter(page, '/admin');
   await shot(page, info, 'painel-envios');
+  // A fila começa pelo mais antigo: com muitos envios, este não está na primeira página.
+  await page.getByLabel('Achar um envio').fill(protocol);
   await page.getByRole('link', { name: new RegExp(protocol) }).click();
   await expect(page.getByText('03/02/1965')).toBeVisible();
   await expect(page.getByText('cerca de 2001')).toBeVisible();
@@ -55,6 +57,7 @@ test('correção mostra o acervo de hoje ao lado do que foi enviado, e a fila di
   const second = await send({ kind: 'contato', subject: 'duvida', message: 'Mandei uma correção e quero saber dela.' });
   await enter(page, '/admin');
   await expect(page).toHaveTitle(/^\(\d+\) Painel/);
+  await page.getByLabel('Achar um envio').fill(mail);
   await page.getByRole('button', { name: 'Correção', exact: true }).click();
   await expect(page.getByRole('link', { name: new RegExp(first) })).toContainText('Nascimento de');
   await expect(page.getByRole('link', { name: new RegExp(second) })).toHaveCount(0);
