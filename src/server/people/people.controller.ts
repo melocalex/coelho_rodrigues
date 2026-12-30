@@ -46,10 +46,10 @@ export class PeopleController {
     return tree;
   }
 
-  /** O aplicativo de calendário busca este endereço sozinho, algumas vezes por dia. */
+  /** O aplicativo de calendário busca este endereço sozinho. Os links usam o endereço do pedido, então nenhum cache dividido pode guardar a resposta. */
   @Get('anniversaries.ics')
   @Header('content-type', 'text/calendar; charset=utf-8')
-  @Header('cache-control', 'public, max-age=3600')
+  @Header('cache-control', 'private, max-age=3600')
   async calendar(@Req() request: FastifyRequest) {
     return toCalendar(await this.anniversaries.year(), `${request.protocol}://${request.host}`);
   }

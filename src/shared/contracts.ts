@@ -1,3 +1,4 @@
+import './zod-setup.js';
 import { z } from 'zod';
 
 /** Os contratos de `/v1`. O servidor valida a entrada e a web valida a resposta com os mesmos schemas. */

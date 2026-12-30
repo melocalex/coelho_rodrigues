@@ -5,9 +5,6 @@ test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
-  page.on('console', (message) => {
-    if (message.type() === 'error' && message.text().includes('Content Security Policy')) throw new Error(message.text());
-  });
 });
 
 test('achar um parente, dizer “sou eu” e ver o parentesco', async ({ page }, info) => {
@@ -161,4 +158,15 @@ test('participar, associar e endereço inexistente', async ({ page }, info) => {
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     await shot(page, info, name);
   }
+});
+
+test('nenhuma página pede o que a política de segurança proíbe', async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) => console.log(`bloqueado: ${event.violatedDirective} ${event.blockedURI}`)));
+  const blocked: string[] = [];
+  page.on('console', (message) => message.text().startsWith('bloqueado:') && blocked.push(`${page.url()} ${message.text()}`));
+  for (const path of ['/', '/pessoa/1', '/locais', '/participar/familia', '/admin']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+  expect(blocked).toEqual([]);
 });

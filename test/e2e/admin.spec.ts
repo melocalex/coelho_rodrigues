@@ -185,7 +185,7 @@ test('voluntário envia, oculta e apaga um arquivo', async ({ page, browser, bas
 test('auditoria aponta o que conferir, e a planilha sai sem fórmula', async ({ page }, info) => {
   const mail = `planilha-${info.project.name}@example.com`;
   const sent = await page.request.post('/v1/submissions', {
-    data: { kind: 'associacao', city: '=1+1', state: 'Piauí', family: 'Neta de João; "Zeca"', relatedPersonId: 1, contact: { name: 'Planilha Teste', email: mail, phone: '+55 89 99999-0000' }, consent: true },
+    data: { kind: 'associacao', city: '=1+1', state: 'Piauí', family: 'Neta de João; "Zeca",\n =2+2; -3', relatedPersonId: 1, contact: { name: 'Planilha Teste', email: mail, phone: '+55 89 99999-0000' }, consent: true },
   });
   const { protocol } = await sent.json();
   await enter(page, '/admin/auditoria');
@@ -203,7 +203,7 @@ test('auditoria aponta o que conferir, e a planilha sai sem fórmula', async ({ 
   const line = text.split('\r\n').find((row) => row.includes(protocol)) ?? '';
   expect(line).toContain(`"${mail}";"'+55 89 99999-0000"`);
   expect(line).toContain(`"'=1+1"`);
-  expect(line).toContain('Neta de João; ""Zeca');
+  expect(line).toContain(`Neta de João; ""Zeca"", '=2+2; '-3`);
   await page.goto('/admin/historico');
   await expect(page.getByText('Planilha baixada: Associação').first()).toBeVisible();
 });

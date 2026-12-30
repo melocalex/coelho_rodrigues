@@ -1,3 +1,4 @@
+import './zod-setup.js';
 import { z } from 'zod';
 import { BOOK_CHAPTERS, readingMinutes } from './book.js';
 

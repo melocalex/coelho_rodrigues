@@ -267,6 +267,7 @@ test('mapa: só quem já faleceu, um ponto por município e a linha de uma pesso
 test('calendário para assinar: um evento por dia, sem pessoa viva', async ({ request }) => {
   const response = await request.get('/v1/anniversaries.ics');
   expect(response.headers()['content-type']).toContain('text/calendar');
+  expect(response.headers()['cache-control'], 'os links dependem do pedido').toContain('private');
   const text = await response.text();
   expect(text.split('\r\n').every((line) => Buffer.byteLength(line) <= 75), 'linhas curtas').toBe(true);
   const plain = text.replaceAll('\r\n ', '');

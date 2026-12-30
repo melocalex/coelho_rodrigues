@@ -1,4 +1,3 @@
-import './app/zod-setup';
 import '@fontsource-variable/alegreya/index.css';
 import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/500.css';
