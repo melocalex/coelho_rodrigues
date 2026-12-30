@@ -13,6 +13,11 @@ import { NoticeService } from './notice.service.js';
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newProtocol = (): string => `CR-${Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 
+const DAY_MS = 86_400_000;
+/** Bem acima do uso normal da associação. */
+const DAY_LIMIT = 2000;
+const DAY_PHOTO_LIMIT = 300;
+
 @Controller('v1/submissions')
 export class SubmissionsController {
   constructor(
@@ -25,6 +30,7 @@ export class SubmissionsController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async create(@Body() body: unknown) {
     const input = parse(submissionSchema, body);
+    await this.checkRoom(input.kind === 'familia' && input.photo !== null);
     const personId = personOf(input);
     const relative = await this.relative(personId);
     const warnings = input.kind === 'familia' ? dateWarnings(input, relative?.birthYear ?? null) : [];
@@ -35,6 +41,15 @@ export class SubmissionsController {
     });
     this.notice.soon();
     return { protocol: saved.protocol, warnings };
+  }
+
+  /** O limite por minuto segura um visitante. Este segura um ataque de muitos endereços, antes que ele encha o disco. */
+  private async checkRoom(withPhoto: boolean): Promise<void> {
+    const createdAt = { gt: new Date(Date.now() - DAY_MS) };
+    if ((await this.prisma.submission.count({ where: { createdAt } })) >= DAY_LIMIT)
+      throw new AppError(429, 'RATE_LIMITED', 'O site recebeu envios demais hoje. Tente de novo amanhã.');
+    if (withPhoto && (await this.prisma.submission.count({ where: { createdAt, photo: { not: null } } })) >= DAY_PHOTO_LIMIT)
+      throw new AppError(429, 'RATE_LIMITED', 'O site recebeu fotos demais hoje. Envie sem a foto, ou tente amanhã.');
   }
 
   private async relative(personId: number | null) {

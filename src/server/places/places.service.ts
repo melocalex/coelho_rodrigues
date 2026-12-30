@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { normalize } from '../../shared/text.js';
 import { notFound } from '../common/errors.js';
 import { PrismaService } from '../common/prisma.service.js';
+import { remember } from '../common/remember.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { AncestryService } from '../people/ancestry.service.js';
 import { geocode, type Spot } from './geocode.js';
@@ -18,22 +19,8 @@ interface Pair {
   since: number | null;
 }
 
-const REFRESH_MS = 5 * 60_000;
 const MAX_POINTS = 400;
 const MAX_ROUTES = 150;
-
-/** Guarda o resultado por cinco minutos. Os lugares mudam raramente. */
-function remember<T>(load: () => Promise<T>): () => Promise<T> {
-  let kept: { at: number; value: Promise<T> } | null = null;
-  return () => {
-    if (kept && Date.now() - kept.at < REFRESH_MS) return kept.value;
-    const value = load();
-    kept = { at: Date.now(), value };
-    // Uma falha não pode ficar guardada por cinco minutos.
-    value.catch(() => (kept = null));
-    return value;
-  };
-}
 
 @Injectable()
 export class PlacesService {

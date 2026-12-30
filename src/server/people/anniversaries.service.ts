@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { AnniversaryQuery } from '../../shared/contracts.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../common/prisma.service.js';
+import { remember } from '../common/remember.js';
 import type { CalendarDay } from './calendar.js';
 import { AncestryService } from './ancestry.service.js';
 
@@ -36,12 +37,12 @@ export class AnniversariesService {
   ) {}
 
   /** Todo o ano, um resumo por dia. São no máximo 366 linhas. */
-  async year(): Promise<CalendarDay[]> {
-    return this.prisma.$queryRaw`
+  readonly year = remember(
+    (): Promise<CalendarDay[]> => this.prisma.$queryRaw`
       SELECT substr(date, 6, 5) AS day, count(*)::int AS total,
         (array_agg(name || CASE kind WHEN 'nascimento' THEN ' nasceu em ' ELSE ' faleceu em ' END || left(date, 4) ORDER BY date, id))[1:4] AS names
-      FROM (${dates('%')}) found GROUP BY 1 ORDER BY 1`;
-  }
+      FROM (${dates('%')}) found GROUP BY 1 ORDER BY 1`,
+  );
 
   /** Datas do mês ou do dia, só de quem já faleceu. Os índices de aniversário usam a mesma expressão, `substr(data, 6, 5)`. */
   async find({ month, day, cursor }: AnniversaryQuery) {

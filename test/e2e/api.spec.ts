@@ -264,6 +264,21 @@ test('mapa: só quem já faleceu, um ponto por município e a linha de uma pesso
   expect((await request.get('/v1/places/map?person=x')).status()).toBe(400);
 });
 
+test('ataques comuns recebem recusa, nunca erro interno', async ({ request }) => {
+  const evil = ["' OR 1=1--", "'; DROP TABLE \"Person\";--", '%00', '../../../../etc/passwd', '{{7*7}}', '<script>alert(1)</script>', '\\', '%', '_'.repeat(80)];
+  const paths = ['people?q=', 'people?field=lugar&q=', 'people?field=notas&q=', 'people?cursor=', 'people/similar?name=', 'people/', 'places?q=', 'places/map?person=', 'records?q=', 'records?place=', 'kinship?from=1&to=', 'anniversaries?month=', 'anniversaries?month=1&cursor=', 'files/', 'texts/'];
+  const answers = await Promise.all(paths.flatMap((path) => evil.map(async (text) => ({ at: path + text, status: (await request.get(`/v1/${path}${encodeURIComponent(text)}`)).status() }))));
+  expect(answers.filter(({ status }) => status >= 500)).toEqual([]);
+  for (const path of ['/..%2f..%2f..%2fetc%2fpasswd', '/assets/..%2f..%2f..%2f.env', '/.env', '/v1/files/1%2f..%2f..%2f.env/content']) {
+    const text = await (await request.get(path)).text();
+    expect(text, path).not.toMatch(/root:|DATABASE_URL/);
+  }
+  const polluted = await request.post('/v1/submissions', { headers: { 'content-type': 'application/json' }, data: Buffer.from('{"__proto__":{"admin":true},"constructor":{"prototype":{"x":1}},"kind":"contato"}') });
+  expect(polluted.status()).toBe(400);
+  expect((await request.post('/v1/submissions', { headers: { 'content-type': 'application/json' }, data: Buffer.alloc(4 * 1024 * 1024, 32) })).status()).toBe(413);
+  expect((await request.get('/', { headers: { 'x-forwarded-proto': 'https' } })).headers()['strict-transport-security'], 'sem proxy, o cabeçalho é ignorado').toBeUndefined();
+});
+
 test('calendário para assinar: um evento por dia, sem pessoa viva', async ({ request }) => {
   const response = await request.get('/v1/anniversaries.ics');
   expect(response.headers()['content-type']).toContain('text/calendar');

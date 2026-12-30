@@ -74,7 +74,7 @@ test('achar um lugar digitando, sem acento', async ({ page }, info) => {
   await expect(page.getByText('De Paço de Sousa para Paulistana')).toBeVisible();
   await page.getByRole('link', { name: /^Paulistana, Piauí, Brasil: / }).click();
   await expect(page).toHaveURL(/q=Paulistana/);
-  await expect(page.getByRole('link', { name: /Valério Coelho Rodrigues/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Alzira Nogueira Coelho/ })).toBeVisible();
 });
 
 test('fale conosco valida e envia; ajuda e mais abrem', async ({ page }, info) => {

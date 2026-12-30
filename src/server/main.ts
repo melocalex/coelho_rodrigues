@@ -24,7 +24,10 @@ const fastify = app.getHttpAdapter().getInstance();
 // Envio de arquivo: o corpo chega como fluxo, sem passar inteiro pela memória.
 fastify.addContentTypeParser('application/octet-stream', (_request, payload, done) => done(null, payload));
 
-fastify.addHook('onSend', async (_request, reply) => {
+fastify.addHook('onSend', async (request, reply) => {
+  // Depois da primeira visita com HTTPS, o navegador nunca mais aceita o site sem ele.
+  if (request.protocol === 'https') reply.header('strict-transport-security', 'max-age=31536000');
+  reply.header('permissions-policy', 'camera=(), microphone=(), geolocation=()');
   reply.header('x-content-type-options', 'nosniff');
   reply.header('referrer-policy', 'strict-origin-when-cross-origin');
   reply.header(
