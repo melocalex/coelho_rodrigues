@@ -30,7 +30,7 @@ test('o texto do site antigo entra no livro, com busca e sem nomes de DNA', asyn
   try {
     await page.goto('/livro/3');
     await expect(page.getByRole('heading', { level: 2, name: 'O Sertão Inventado' })).toBeVisible();
-    await expect(page.locator('blockquote')).toHaveText('Citação inventada de um livro velho.');
+    await expect(page.locator('blockquote')).toHaveText(['Citação inventada de um livro velho.', 'Aos tantos dias do mês inventado...']);
     await expect(page.getByText('Segunda parte & fim.', { exact: true })).toBeVisible();
     await expect(page.getByText('Fazenda Dois')).toBeVisible();
     await expect(page.getByRole('img', { name: /Foto do livro/ })).toHaveAttribute('src', '/imagens/batismo-1735.jpg');

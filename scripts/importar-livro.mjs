@@ -50,7 +50,9 @@ function convert(html) {
     if (/^<li/i.test(tag) && !words.endsWith(':')) {
       if (blocks.at(-1)?.startsWith('- ')) blocks[blocks.length - 1] += `\n- ${words}`;
       else blocks.push(`- ${words}`);
-    } else if (bold && bold.length >= words.length - 1 && words.length < 120) blocks.push(`## ${words}`);
+    } else if (bold && bold.length >= words.length - 1 && words.length < 120)
+      // Negrito com reticências é a abertura de um documento citado, não um título.
+      blocks.push(`${/(\.\.\.|…)$/.test(words) ? '>' : '##'} ${words}`);
     else if (/fst-italic|ms-5/.test(tag)) blocks.push(`> ${words}`);
     else blocks.push(words);
   };
