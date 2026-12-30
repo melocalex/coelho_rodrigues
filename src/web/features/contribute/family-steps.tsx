@@ -56,7 +56,7 @@ export function PersonStep({ draft, set, errors }: StepProps) {
           <TextField label="Onde faleceu" value={person.deathPlace} onChange={(deathPlace) => setPerson({ deathPlace })} placeholder="Cidade, estado" error={errors['person.deathPlace']} />
         </>
       )}
-      <TextField label="Ocupação (opcional)" value={person.occupation} onChange={(occupation) => setPerson({ occupation })} error={errors['person.occupation']} />
+      <TextField label="Profissão (opcional)" value={person.occupation} onChange={(occupation) => setPerson({ occupation })} error={errors['person.occupation']} />
       <MoreAboutPerson person={person} setPerson={setPerson} errors={errors} />
     </>
   );

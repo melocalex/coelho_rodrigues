@@ -149,7 +149,7 @@ test.describe('área dos voluntários', () => {
     expect((await request.post(upload, { headers, data: html })).status()).toBe(400);
     expect((await request.post('/v1/files?title=Teste&fileName=a.html', { headers, data: html })).status()).toBe(400);
     const gone = await request.delete('/v1/session', { headers: { 'x-forwarded-proto': 'https' } });
-    expect(gone.headers()['set-cookie'], 'sem proxy, o cabeçalho é ignorado').not.toMatch(/Secure/);
+    if (!process.env.E2E_URL) expect(gone.headers()['set-cookie'], 'sem proxy, o cabeçalho é ignorado').not.toMatch(/Secure/);
   });
 });
 
@@ -276,7 +276,7 @@ test('ataques comuns recebem recusa, nunca erro interno', async ({ request }) =>
   const polluted = await request.post('/v1/submissions', { headers: { 'content-type': 'application/json' }, data: Buffer.from('{"__proto__":{"admin":true},"constructor":{"prototype":{"x":1}},"kind":"contato"}') });
   expect(polluted.status()).toBe(400);
   expect((await request.post('/v1/submissions', { headers: { 'content-type': 'application/json' }, data: Buffer.alloc(4 * 1024 * 1024, 32) })).status()).toBe(413);
-  expect((await request.get('/', { headers: { 'x-forwarded-proto': 'https' } })).headers()['strict-transport-security'], 'sem proxy, o cabeçalho é ignorado').toBeUndefined();
+  if (!process.env.E2E_URL) expect((await request.get('/', { headers: { 'x-forwarded-proto': 'https' } })).headers()['strict-transport-security'], 'sem proxy, o cabeçalho é ignorado').toBeUndefined();
 });
 
 test('calendário para assinar: um evento por dia, sem pessoa viva', async ({ request }) => {
@@ -293,6 +293,7 @@ test('calendário para assinar: um evento por dia, sem pessoa viva', async ({ re
 });
 
 test('aviso de envio novo leva só a quantidade', async () => {
+  test.skip(Boolean(process.env.E2E_URL), 'precisa abrir o próprio servidor');
   test.setTimeout(30_000);
   const heard = new Promise<string>((resolve) => {
     const server = createServer((request, reply) => {

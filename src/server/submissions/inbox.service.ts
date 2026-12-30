@@ -10,6 +10,10 @@ import { toSheet } from './sheet.js';
 const PAGE = 30;
 const FOUND = 60;
 const SHEET_ROWS = 5000;
+const FORTALEZA_MS = -3 * 60 * 60_000;
+/** Dia/mês/ano à mão: o Node do contêiner só conhece o formato americano. O Piauí não tem horário de verão. */
+const localTime = (date: Date): string =>
+  new Date(date.getTime() + FORTALEZA_MS).toISOString().replace(/^(\d+)-(\d+)-(\d+)T(\d+:\d+).*$/, '$3/$2/$1 $4');
 const DAY_MS = 86_400_000;
 const rowSelect = { id: true, protocol: true, kind: true, status: true, payload: true, personId: true, warnings: true, createdAt: true } as const;
 
@@ -114,7 +118,7 @@ export class InboxService {
         const { name, email, phone } = contactOf(payload);
         return {
           Protocolo: protocol,
-          Recebido: createdAt.toLocaleString('pt-BR', { timeZone: 'America/Fortaleza' }),
+          Recebido: localTime(createdAt),
           Situação: SUBMISSION_STATUS[status],
           'Quem enviou': name,
           'E-mail': email,

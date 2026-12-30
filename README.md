@@ -44,7 +44,7 @@ O aviso diz só quantos envios esperam. Quem souber o nome do canal consegue ler
 
 ### Trazer o texto do livro
 
-O texto completo do livro é da ADVC e não vem no repositório. A ADVC autorizou a cópia. Rode com o site no ar (precisa do Node 24):
+O texto completo do livro é da ADVC e não vem no repositório. Use só com a permissão dela. Rode com o site no ar (precisa do Node 24):
 
 ```bash
 docker compose exec -T site cat /data/chave-voluntarios | node scripts/importar-livro.mjs http://127.0.0.1:8080

@@ -14,6 +14,8 @@ const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newProtocol = (): string => `CR-${Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 
 const DAY_MS = 86_400_000;
+/** Bem abaixo do teto do site: um endereço sozinho não fecha os formulários para os outros. */
+const ADDRESS_DAY_LIMIT = 60;
 /** Bem acima do uso normal da associação. */
 const DAY_LIMIT = 2000;
 const DAY_PHOTO_LIMIT = 300;
@@ -27,7 +29,7 @@ export class SubmissionsController {
 
   /** Guarda o envio para um voluntário conferir. A árvore não muda aqui. */
   @Post()
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 }, dia: { limit: ADDRESS_DAY_LIMIT, ttl: DAY_MS } })
   async create(@Body() body: unknown) {
     const input = parse(submissionSchema, body);
     await this.checkRoom(input.kind === 'familia' && input.photo !== null);
@@ -43,7 +45,7 @@ export class SubmissionsController {
     return { protocol: saved.protocol, warnings };
   }
 
-  /** O limite por minuto segura um visitante. Este segura um ataque de muitos endereços, antes que ele encha o disco. */
+  /** Os limites por endereço seguram um visitante. Este segura um ataque de muitos endereços, antes que ele encha o disco. */
   private async checkRoom(withPhoto: boolean): Promise<void> {
     const createdAt = { gt: new Date(Date.now() - DAY_MS) };
     if ((await this.prisma.submission.count({ where: { createdAt } })) >= DAY_LIMIT)

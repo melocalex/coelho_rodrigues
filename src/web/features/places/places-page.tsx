@@ -8,10 +8,10 @@ import { useTitle } from '../../ui/use-title';
 import { FamilyMapView } from './family-map';
 
 export function PlacesPage() {
-  useTitle('Locais');
-  const person = Number(useSearchParams()[0].get('pessoa')) || undefined;
+    const person = Number(useSearchParams()[0].get('pessoa')) || undefined;
   const map = useQuery({ queryKey: ['map', person], queryFn: () => api.map(person) });
   const who = useQuery({ queryKey: ['person', person], queryFn: () => api.person(person ?? 0), enabled: person !== undefined }).data;
+  useTitle(person ? 'De onde veio a família' : 'Mapa da família');
   const [text, setText] = useState('');
   const term = useDebounced(text.trim(), 120);
   // A lista anterior fica na tela enquanto a nova chega: nada pisca durante a digitação.

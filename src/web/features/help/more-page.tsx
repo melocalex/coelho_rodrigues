@@ -5,10 +5,10 @@ const GROUPS = [
   {
     title: 'Pesquisar',
     items: [
-      { to: '/livro', name: 'Livro da genealogia', text: 'Os dez capítulos do grupo de pesquisa' },
+      { to: '/livro', name: 'Livro da genealogia', text: 'Os capítulos do grupo de pesquisa' },
       { to: '/registros', name: 'Registros antigos', text: 'Batismos e listas do século XVIII' },
       { to: '/locais', name: 'Mapa da família', text: 'Os caminhos e quem nasceu ou faleceu em cada lugar' },
-      { to: '/aniversarios', name: 'Aniversários', text: 'Quem nasceu ou morreu em cada dia' },
+      { to: '/aniversarios', name: 'Aniversários', text: 'Quem nasceu ou faleceu em cada dia' },
       { to: '/parentesco', name: 'Como somos parentes?', text: 'O caminho entre duas pessoas' },
       { to: '/arquivos', name: 'Arquivos', text: 'Livro da genealogia e modelos' },
     ],

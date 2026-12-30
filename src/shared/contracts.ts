@@ -29,7 +29,6 @@ export const recordSummarySchema = z.object({
   place: z.string(),
   summary: z.string(),
 });
-export type RecordSummary = z.infer<typeof recordSummarySchema>;
 
 const evidenceSchema = z.object({
   value: z.string(),

@@ -84,7 +84,7 @@ Regras:
 
 - O livro que abre o site da ADVC fica em `/livro`. O índice está na capa.
 - O repositório é público e guarda só títulos e resumos nossos, em `src/shared/book.ts`. O texto completo é da ADVC.
-- `scripts/importar-livro.mjs` traz o texto do site dela para o banco. A ADVC pediu o site novo e autorizou a cópia (30/12/2026).
+- `scripts/importar-livro.mjs` traz o texto do site dela para o banco. Quem conduz este projeto informou, em 30/12/2026, que a ADVC pediu o site e permite a cópia.
 - O script deixa de fora a lista de pessoas com resultado de DNA. Resultado de DNA é dado sensível na LGPD.
 - `GET /v1/texts` não leva o livro, para não pesar na abertura de cada página.
 
@@ -100,7 +100,7 @@ Regras:
 - A fila de novos começa pelo mais antigo. Depois de `LATE_DAYS` dias, o envio aparece como atrasado.
 - O estudo de um envio põe o acervo de hoje ao lado do que foi enviado. Ele usa a mesma proteção de pessoa viva do site.
 - Toda mudança no painel grava uma linha em `Activity`, na mesma transação. A linha nunca leva nome, contato nem conteúdo.
-- `/admin/auditoria` só lê. Ela mostra nome e número, nunca a data de quem está vivo. Verificação nova entra em `PEOPLE_CHECKS`.
+- `/admin/auditoria` só lê. Ela mostra nome e número, nunca a data. Verificação nova entra em `PEOPLE_CHECKS`.
 - A planilha leva contato. A saída fica no histórico, e texto que o Excel leria como fórmula sai neutralizado.
 - `NOTIFY_URL` avisa de envio novo. O aviso leva só quantidades. O endereço vale como senha: não vai para o log nem para o painel.
 - A chave é uma só. O histórico diz o que mudou e quando, nunca quem.

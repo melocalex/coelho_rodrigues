@@ -201,6 +201,7 @@ test('auditoria aponta o que conferir, e a planilha sai sem fórmula', async ({ 
   const text = await readFile(await (await waiting).path(), 'utf8');
   expect(text.startsWith('\uFEFF"Protocolo";"Recebido"')).toBe(true);
   const line = text.split('\r\n').find((row) => row.includes(protocol)) ?? '';
+  expect(line, 'dia antes do mês').toMatch(new RegExp(`"${new Date(Date.now() - 3 * 60 * 60_000).toISOString().slice(0, 10).split('-').toReversed().join('/')} \\d\\d:\\d\\d"`));
   expect(line).toContain(`"${mail}";"'+55 89 99999-0000"`);
   expect(line).toContain(`"'=1+1"`);
   expect(line).toContain(`Neta de João; ""Zeca"", '=2+2; '-3`);

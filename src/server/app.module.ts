@@ -27,7 +27,8 @@ import { SubmissionsController } from './submissions/submissions.controller.js';
 import { TextsController } from './texts/texts.controller.js';
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 240 }])],
+  // `dia` só aperta onde a rota pede. Aqui ele fica solto e curto, para não guardar endereços na memória por um dia.
+  imports: [ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 240 }, { name: 'dia', ttl: 60_000, limit: 100_000 }])],
   controllers: [
     PeopleController,
     KinshipController,

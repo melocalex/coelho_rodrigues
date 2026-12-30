@@ -115,7 +115,7 @@ export class AuditService {
         name: 'Casamentos', total: of(union, 'total'),
         fields: [{ label: 'Data', filled: of(union, 'data'), of: of(union, 'total') }, { label: 'Lugar', filled: of(union, 'lugar'), of: of(union, 'total') }],
       },
-      { name: 'Documentos', total: of(record, 'total'), fields: [{ label: 'Ligados a uma pessoa', filled: of(record, 'ligados'), of: of(record, 'total') }] },
+      { name: 'Registros antigos', total: of(record, 'total'), fields: [{ label: 'Ligados a uma pessoa', filled: of(record, 'ligados'), of: of(record, 'total') }] },
       { name: 'Aniversários do site antigo', total: old, fields: [] },
     ];
   }

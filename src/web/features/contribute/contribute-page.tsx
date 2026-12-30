@@ -24,7 +24,7 @@ export function ContributePage() {
         ))}
       </ul>
       <h2>O que o site mostra de quem está vivo</h2>
-      <p>Só o nome e a família. Data, lugar, ocupação e notas ficam ocultos na página, na busca e nos arquivos baixados.</p>
+      <p>Só o nome e a família. Data, lugar, profissão e notas ficam ocultos na página, na busca e nos arquivos baixados.</p>
     </div>
   );
 }
