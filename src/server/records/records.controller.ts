@@ -4,10 +4,9 @@ import { normalize } from '../../shared/text.js';
 import { notFound } from '../common/errors.js';
 import { parse } from '../common/parse.js';
 import { PrismaService } from '../common/prisma.service.js';
-import { summarySelect, toSummary } from '../people/summary.js';
+import { noLivingPeople, summarySelect, toSummary } from '../people/summary.js';
 
-/** Registro ligado a alguém vivo não aparece: o texto traria data e lugar dessa pessoa. */
-const visible = { people: { none: { person: { living: true } } } } as const;
+const visible = noLivingPeople;
 const listSelect = { id: true, title: true, kind: true, year: true, place: true, summary: true } as const;
 
 @Controller('v1/records')

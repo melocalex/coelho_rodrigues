@@ -29,7 +29,7 @@ Abra <http://localhost:8080>. O contêiner leva tudo: o site, a API e o banco.
 
 - Os dados ficam no volume `dados` e sobrevivem a atualizações. `docker compose down -v` apaga tudo.
 - A cópia de segurança contém nome, e-mail e telefone de quem enviou formulários. Guarde-a em lugar protegido.
-- A chave abre `/voluntarios`, onde se envia, oculta e apaga arquivo. Trate-a como senha.
+- A chave abre o painel, em `/admin`. Ele mostra contatos de quem enviou formulários. Trate a chave como senha.
 - O site atende só no próprio computador. Para publicar, ponha na frente um proxy com HTTPS e use `TRUST_PROXY=1`.
 
 ## O que já funciona
@@ -40,7 +40,8 @@ Abra <http://localhost:8080>. O contêiner leva tudo: o site, a API e o banco.
 - Árvore desenhada, para baixo (filhos e netos) e para cima (pais e avós), com zoom. Também abre como lista.
 - A história de Valério em capítulos, na capa e em página própria.
 - Doações com botão de copiar, doadores, notícias, links e patrocínio.
-- Arquivos para baixar, com área de envio para os voluntários.
+- Arquivos para baixar.
+- Painel dos voluntários: envios dos formulários, arquivos e textos do site.
 - Busca de locais a cada letra e mapa na página da pessoa.
 - Fale conosco e ajuda.
 - Registros antigos com busca no texto original e fotos dos livros mais nítidas.
@@ -50,7 +51,8 @@ Abra <http://localhost:8080>. O contêiner leva tudo: o site, a API e o banco.
 
 ## O que ainda falta
 
-- Tela para os voluntários conferirem os envios. Hoje eles só ficam gravados no banco.
+- Conta própria para cada voluntário. Hoje há uma chave só.
+- Aplicar na árvore, pelo painel, uma correção aprovada.
 - Importação do acervo da ADVC.
 - Publicação em um endereço próprio.
 

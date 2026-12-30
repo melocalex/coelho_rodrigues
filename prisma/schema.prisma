@@ -27,20 +27,26 @@ enum SubmissionKind {
   contato
 }
 
+enum SubmissionStatus {
+  novo
+  andamento
+  resolvido
+}
+
 /// O id é o mesmo "numPessoa" do site antigo: os links antigos dependem disso.
 model Person {
-  id             Int      @id
+  id             Int     @id
   name           String
   nickname       String?
   /// Nome e apelido sem acento e em minúsculas, para a busca.
   searchName     String
   /// Lugares de nascimento e falecimento, sem acento e em minúsculas.
-  searchPlace    String   @default("")
+  searchPlace    String  @default("")
   sex            Sex
   /// Na dúvida, a pessoa está viva: os dados dela ficam ocultos.
-  living         Boolean  @default(true)
+  living         Boolean @default(true)
   /// Pessoa fictícia, criada para demonstração.
-  sample         Boolean  @default(false)
+  sample         Boolean @default(false)
   birthDate      String?
   birthYear      Int?
   birthLabel     String?
@@ -123,14 +129,26 @@ model RecordPerson {
 }
 
 model Submission {
-  id        String         @id @default(uuid())
-  protocol  String         @unique
+  id        String           @id @default(uuid())
+  protocol  String           @unique
   kind      SubmissionKind
   personId  Int?
   payload   Json
   warnings  String[]
   photo     Bytes?
-  createdAt DateTime       @default(now())
+  status    SubmissionStatus @default(novo)
+  /// Anotação interna dos voluntários.
+  note      String           @default("")
+  createdAt DateTime         @default(now())
+
+  @@index([status, createdAt(sort: Desc), id])
+}
+
+/// Seção de texto editada no painel. As seções e o texto de fábrica ficam em `src/shared/texts.ts`.
+model SiteText {
+  section   String   @id
+  content   Json
+  updatedAt DateTime @updatedAt
 }
 
 /// Arquivo para baixar. Tem `storedAs` quando está neste servidor, ou `url` quando está em outro site.

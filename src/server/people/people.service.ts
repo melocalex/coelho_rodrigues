@@ -12,7 +12,7 @@ import { notFound } from '../common/errors.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { AncestryService, pathDown } from './ancestry.service.js';
-import { hideLivingOrder, siblingOrder, summarySelect, toSummary } from './summary.js';
+import { hideLivingOrder, noLivingPeople, siblingOrder, summarySelect, toSummary } from './summary.js';
 
 type SearchQuery = z.output<typeof searchQuerySchema>;
 
@@ -21,7 +21,7 @@ const detailInclude = {
   father: { select: summarySelect },
   mother: { select: summarySelect },
   evidence: { orderBy: { id: 'asc' } },
-  records: { include: { record: true }, orderBy: { record: { year: 'asc' } } },
+  records: { where: { record: noLivingPeople }, include: { record: true }, orderBy: { record: { year: 'asc' } } },
   unionsA: { include: { b: { select: summarySelect } } },
   unionsB: { include: { a: { select: summarySelect } } },
 } satisfies Prisma.PersonInclude;

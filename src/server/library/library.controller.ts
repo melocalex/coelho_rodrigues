@@ -58,9 +58,9 @@ export class LibraryController {
   @Patch(':id')
   @UseGuards(VolunteerGuard)
   async change(@Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
-    const { published } = parse(fileChangeSchema, body);
+    const data = parse(fileChangeSchema, body);
     await this.find(id);
-    return toFile(await this.prisma.libraryFile.update({ where: { id }, data: { published } }));
+    return toFile(await this.prisma.libraryFile.update({ where: { id }, data }));
   }
 
   @Delete(':id')

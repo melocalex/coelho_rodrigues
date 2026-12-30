@@ -1,50 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FILE_MAX_BYTES, FILE_TYPES, type LibraryFile } from '../../../shared/contracts';
-import { api, ApiError } from '../../app/api';
+import { api, messageOf } from '../../app/api';
 import { ExternalLink } from '../../ui/external-link';
 import { Loaded } from '../../ui/states';
-import { useTitle } from '../../ui/use-title';
 import { TextField } from '../contribute/fields';
-import { fileMeta } from './file-text';
+import { fileMeta } from '../library/file-text';
+import { ConfirmButton } from './confirm-button';
 
-const messageOf = (error: Error): string => (error instanceof ApiError ? error.message : 'Não deu certo. Confira sua internet e tente de novo.');
-
-export function VolunteersPage() {
-  useTitle('Área dos voluntários');
-  const query = useQuery({ queryKey: ['session'], queryFn: api.session });
-  return (
-    <div className="page narrow">
-      <h1>Área dos voluntários</h1>
-      <Loaded query={query}>{({ volunteer }) => (volunteer ? <Manage /> : <Enter />)}</Loaded>
-    </div>
-  );
-}
-
-function Enter() {
-  const client = useQueryClient();
-  const [key, setKey] = useState('');
-  const enter = useMutation({ mutationFn: api.enter, gcTime: 0, onSuccess: () => client.invalidateQueries() });
-  return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        enter.mutate(key);
-      }}
-    >
-      <TextField label="Chave dos voluntários" type="password" autoComplete="current-password" value={key} onChange={setKey} error={enter.error ? messageOf(enter.error) : undefined} hint="Quem instalou o site tem a chave." />
-      <button type="submit" className="button" disabled={enter.isPending}>
-        Entrar
-      </button>
-    </form>
-  );
-}
-
-function Manage() {
-  const client = useQueryClient();
+export function FilesPanel() {
   const files = useQuery({ queryKey: ['files'], queryFn: api.files });
-  const leave = useMutation({ mutationFn: api.leave, onSuccess: () => client.invalidateQueries() });
   return (
     <>
       <Upload />
@@ -60,9 +25,6 @@ function Manage() {
           )}
         </Loaded>
       </section>
-      <button type="button" className="button quiet" onClick={() => leave.mutate()}>
-        Sair
-      </button>
     </>
   );
 }
@@ -139,35 +101,47 @@ function Upload() {
 
 function Row({ file }: { file: LibraryFile }) {
   const client = useQueryClient();
-  const [asking, setAsking] = useState(false);
-  const onSuccess = () => client.invalidateQueries({ queryKey: ['files'] });
-  const publish = useMutation({ mutationFn: api.publishFile, onSuccess });
-  const remove = useMutation({ mutationFn: api.removeFile, onSuccess });
-  const error = publish.error ?? remove.error;
+  const [naming, setNaming] = useState(false);
+  const [title, setTitle] = useState(file.title);
+  const [description, setDescription] = useState(file.description);
+  const change = useMutation({
+    mutationFn: api.changeFile,
+    onSuccess: () => {
+      setNaming(false);
+      return client.invalidateQueries({ queryKey: ['files'] });
+    },
+  });
+  const remove = useMutation({ mutationFn: api.removeFile, onSuccess: () => client.invalidateQueries({ queryKey: ['files'] }) });
+  const error = change.error ?? remove.error;
   return (
     <li>
       <ExternalLink href={file.href}>{file.title}</ExternalLink>
       <small>
         {fileMeta(file)}. {file.published ? 'Público' : 'Oculto'}
       </small>
+      {naming && (
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            change.mutate({ id: file.id, title, description });
+          }}
+        >
+          <TextField label="Novo título" value={title} onChange={setTitle} maxLength={160} />
+          <TextField label="Nova descrição" value={description} onChange={setDescription} maxLength={400} />
+          <button type="submit" className="button" disabled={change.isPending}>
+            Salvar
+          </button>
+        </form>
+      )}
       <p className="actions">
-        <button type="button" className="linklike" onClick={() => publish.mutate({ id: file.id, published: !file.published })}>
+        <button type="button" className="linklike" onClick={() => setNaming(!naming)}>
+          {naming ? 'Cancelar' : 'Editar'}
+        </button>
+        <button type="button" className="linklike" onClick={() => change.mutate({ id: file.id, published: !file.published })}>
           {file.published ? 'Ocultar' : 'Publicar'}
         </button>
-        {asking ? (
-          <>
-            <button type="button" className="linklike danger" onClick={() => remove.mutate(file.id)}>
-              Apagar para sempre
-            </button>
-            <button type="button" className="linklike" onClick={() => setAsking(false)}>
-              Cancelar
-            </button>
-          </>
-        ) : (
-          <button type="button" className="linklike" onClick={() => setAsking(true)}>
-            Apagar
-          </button>
-        )}
+        <ConfirmButton label="Apagar" confirm="Apagar para sempre" onConfirm={() => remove.mutate(file.id)} />
       </p>
       {error && <p className="field-error">{messageOf(error)}</p>}
     </li>

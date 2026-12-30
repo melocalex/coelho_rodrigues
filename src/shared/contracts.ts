@@ -241,6 +241,38 @@ export type FamilySubmission = z.infer<typeof familySubmissionSchema>;
 
 export const submissionReceiptSchema = z.object({ protocol: z.string(), warnings: z.array(z.string()) });
 
+// ---------- Painel: envios ----------
+
+export const SUBMISSION_STATUS = { novo: 'Novos', andamento: 'Em andamento', resolvido: 'Resolvidos' } as const;
+export const SUBMISSION_KINDS = { familia: 'Família nova', correcao: 'Correção', associacao: 'Associação', contato: 'Contato' } as const;
+const submissionStatus = z.enum(['novo', 'andamento', 'resolvido']);
+export type SubmissionStatus = z.infer<typeof submissionStatus>;
+
+export const inboxQuerySchema = z.object({ status: submissionStatus.default('novo'), cursor: z.uuid().optional() });
+export const submissionChangeSchema = z.object({ status: submissionStatus, note: z.string().trim().max(2000) }).partial();
+const inboxItemSchema = z.object({
+  id: z.string(),
+  protocol: z.string(),
+  kind: z.enum(['familia', 'correcao', 'associacao', 'contato']),
+  status: submissionStatus,
+  name: z.string(),
+  createdAt: z.string(),
+});
+export const inboxSchema = z.object({
+  items: z.array(inboxItemSchema),
+  next: z.string().nullable(),
+  counts: z.object({ novo: z.number(), andamento: z.number(), resolvido: z.number() }),
+});
+export const inboxDetailSchema = inboxItemSchema.omit({ name: true }).extend({
+  contact: z.object({ name: z.string(), email: z.string(), phone: z.string() }),
+  lines: z.array(z.object({ label: z.string(), value: z.string() })),
+  warnings: z.array(z.string()),
+  person: z.object({ id: z.number(), name: z.string() }).nullable(),
+  hasPhoto: z.boolean(),
+  note: z.string(),
+});
+export type InboxDetail = z.infer<typeof inboxDetailSchema>;
+
 // ---------- Lugares ----------
 
 export const placesQuerySchema = z.object({
@@ -263,7 +295,10 @@ export const fileUploadSchema = z.object({
   description: z.string().trim().max(400).default(''),
   fileName: z.string().trim().min(3).max(200),
 });
-export const fileChangeSchema = z.object({ published: z.boolean() });
+export const fileChangeSchema = z
+  .object({ published: z.boolean(), title: fileUploadSchema.shape.title, description: z.string().trim().max(400) })
+  .partial();
+export type FileChange = z.infer<typeof fileChangeSchema>;
 export const libraryFileSchema = z.object({
   id: z.number(),
   title: z.string(),

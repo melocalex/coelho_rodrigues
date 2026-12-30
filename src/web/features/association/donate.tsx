@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useTexts } from '../../app/texts';
 import { BANK, PIX_KEY } from './association';
 
 export function Donate() {
+  const { fields } = useTexts('associacao');
   const [message, setMessage] = useState('');
   const copy = async (text: string, what: string) => {
     try {
@@ -15,7 +17,7 @@ export function Donate() {
     <section className="donate" id="doar">
       <div>
         <h2>Doações e pagamentos</h2>
-        <p>Mensalidades e doações mantêm o site, os encontros e as pesquisas.</p>
+        <p>{fields.doacao}</p>
         <button type="button" className="button" onClick={() => void copy(PIX_KEY, 'Chave PIX')}>
           Copiar chave PIX
         </button>

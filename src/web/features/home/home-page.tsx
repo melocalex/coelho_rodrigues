@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../app/api';
 import { useMe, useRecent } from '../../app/stored';
+import { useTexts } from '../../app/texts';
 import { PersonLink } from '../../ui/person';
 import { useTitle } from '../../ui/use-title';
 import { SearchBox } from '../search/search-box';
@@ -24,13 +25,14 @@ export function HomePage() {
   useTitle('Início');
   const recent = useRecent();
   const me = useMe();
+  const texts = useTexts('capa').fields;
   return (
     <>
       <section className="hero">
         <Flags />
         <div className="hero-text">
-          <h1>Encontre sua família</h1>
-          <p>Descendentes de Valério Coelho Rodrigues e Domiciana Vieira de Carvalho, do Piauí para o mundo.</p>
+          <h1>{texts.titulo}</h1>
+          <p>{texts.texto}</p>
           <SearchBox />
         </div>
       </section>

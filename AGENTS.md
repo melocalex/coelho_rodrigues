@@ -33,7 +33,7 @@ Vale para documentação, commit, pull request e texto da tela.
 ```text
 src/shared/    contratos zod e regras puras usadas pelos dois lados
 src/server/    API NestJS; em produção também entrega o app web
-  people/  kinship/  records/  places/  library/  submissions/  access/  export/  common/  seed/
+  people/  kinship/  records/  places/  library/  texts/  submissions/  access/  export/  common/  seed/
 src/web/       app React
   app/         casca, rotas, cliente da API
   features/    uma pasta por assunto da tela
@@ -68,6 +68,12 @@ Regras:
 - **Envio não altera a árvore.** Formulário grava `Submission`; um voluntário confere antes.
 - **Pessoas escravizadas têm nome e registro próprios.** Os registros delas são pesquisáveis como os demais.
 
+## Textos do site
+
+- Texto que o voluntário edita fica em `src/shared/texts.ts`: campos, limites e o texto de fábrica.
+- O banco guarda só a seção editada (`SiteText`). A tela lê com `useTexts`.
+- Mudou os campos de uma seção? O texto salvo que não serve mais dá lugar ao de fábrica. Migre-o antes.
+
 ## Banco
 
 1. Toda lista tem limite e pagina por cursor.
@@ -97,7 +103,8 @@ Regras:
 6. Nada temporário sem data e dono.
 7. Nunca desligue a verificação de TLS.
 8. Dados bancários da ADVC ficam só em `features/association/association.ts`, iguais aos do site oficial dela.
-9. A única área com acesso é a dos voluntários (`src/server/access`). A chave vem de `ACCESS_KEY` ou de um arquivo.
+   Não os ponha no painel: a chave é compartilhada, e quem a tivesse poderia desviar doações.
+9. A única área com acesso é o painel, em `/admin` (`src/server/access`). Rota dele leva `VolunteerGuard` e teste sem sessão. A chave vem de `ACCESS_KEY` ou de um arquivo.
 10. Arquivo enviado passa por tipo, assinatura e tamanho antes de ser gravado.
 
 ## Procedimento

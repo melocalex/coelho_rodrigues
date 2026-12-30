@@ -59,6 +59,7 @@ export function Shell() {
           <Link to="/participar">Participar</Link>
           <Link to="/ajuda">Ajuda</Link>
           <Link to="/contato">Fale conosco</Link>
+          <Link to="/admin">Painel dos voluntários</Link>
           <ExternalLink href="https://www.coelhorodrigues.ong.br/">Site atual da ADVC</ExternalLink>
         </nav>
       </footer>

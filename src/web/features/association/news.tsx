@@ -1,15 +1,16 @@
+import { useTexts } from '../../app/texts';
 import { ExternalLink } from '../../ui/external-link';
-import { NEWS } from './association';
 
-export function News({ limit = NEWS.length }: { limit?: number }) {
+export function News({ limit }: { limit?: number }) {
+  const { items } = useTexts('noticias');
   return (
     <ul className="news">
-      {NEWS.slice(0, limit).map((item) => (
-        <li key={item.href}>
-          <ExternalLink href={item.href}>
-            <strong>{item.title}</strong>
-            <span>{item.text}</span>
-            <small>{item.source}</small>
+      {items.slice(0, limit).map((item) => (
+        <li key={item.endereco}>
+          <ExternalLink href={item.endereco}>
+            <strong>{item.titulo}</strong>
+            <span>{item.texto}</span>
+            <small>{item.fonte}</small>
           </ExternalLink>
         </li>
       ))}

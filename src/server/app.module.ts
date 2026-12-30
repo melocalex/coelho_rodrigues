@@ -16,7 +16,9 @@ import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
 import { PlacesController } from './places/places.controller.js';
 import { RecordsController } from './records/records.controller.js';
+import { InboxController } from './submissions/inbox.controller.js';
 import { SubmissionsController } from './submissions/submissions.controller.js';
+import { TextsController } from './texts/texts.controller.js';
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 240 }])],
@@ -30,6 +32,8 @@ import { SubmissionsController } from './submissions/submissions.controller.js';
     PlacesController,
     LibraryController,
     AccessController,
+    InboxController,
+    TextsController,
   ],
   providers: [
     PrismaService,

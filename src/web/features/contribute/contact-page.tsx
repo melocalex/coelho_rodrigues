@@ -43,7 +43,7 @@ export function ContactPage() {
         }}
       >
         <Choice legend="Qual é o assunto?" options={CONTACT_SUBJECTS} value={subject} onChange={setSubject} error={errors.subject} />
-        <TextArea label="Sua mensagem" value={message} onChange={setMessage} error={errors.message} />
+        <TextArea label="Sua mensagem" max={2000} value={message} onChange={setMessage} error={errors.message} />
         <ContactFields value={contact} onChange={setContact} consent={consent} onConsent={setConsent} consentText="Autorizo a ADVC a guardar estes dados para me responder." errors={errors} />
         {send.isError && (
           <p className="notice error" role="alert">

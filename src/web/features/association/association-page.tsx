@@ -1,18 +1,24 @@
 import { Link } from 'react-router';
+import { paragraphs } from '../../../shared/texts';
+import { useTexts } from '../../app/texts';
 import { ExternalLink } from '../../ui/external-link';
 import { useTitle } from '../../ui/use-title';
-import { DONORS, LINKS } from './association';
 import { Donate } from './donate';
 import { News } from './news';
 
 export function AssociationPage() {
   useTitle('A associação');
+  const { fields } = useTexts('associacao');
+  const donors = useTexts('doadores').items;
+  const links = useTexts('links').items;
   return (
     <div className="page">
       <h1>A associação</h1>
-      <p className="lead">
-        A Associação dos Descendentes de Valério Coelho (ADVC) fica em Paulistana, no Piauí. Ela organiza os encontros, mantém a árvore e apoia livros sobre a família.
-      </p>
+      {paragraphs(fields.apresentacao).map((text) => (
+        <p className="lead" key={text}>
+          {text}
+        </p>
+      ))}
       <p className="actions">
         <Link className="button" to="/participar/associar">
           Quero me associar
@@ -24,12 +30,10 @@ export function AssociationPage() {
       <Donate />
       <section>
         <h2>Doadores</h2>
-        <p>Obrigado a quem ajuda a manter esta memória.</p>
+        <p>{fields.agradecimento}</p>
         <ul className="chips">
-          {DONORS.map((donor) => (
-            <li key={donor.name}>
-              <ExternalLink href={donor.href}>{donor.name}</ExternalLink>
-            </li>
+          {donors.map((donor) => (
+            <li key={donor.nome}>{donor.endereco ? <ExternalLink href={donor.endereco}>{donor.nome}</ExternalLink> : <span>{donor.nome}</span>}</li>
           ))}
         </ul>
       </section>
@@ -40,11 +44,11 @@ export function AssociationPage() {
       <section>
         <h2>Links</h2>
         <ul className="news">
-          {LINKS.map((item) => (
-            <li key={item.href}>
-              <ExternalLink href={item.href}>
-                <strong>{item.name}</strong>
-                <span>{item.text}</span>
+          {links.map((item) => (
+            <li key={item.endereco}>
+              <ExternalLink href={item.endereco}>
+                <strong>{item.nome}</strong>
+                <span>{item.texto}</span>
               </ExternalLink>
             </li>
           ))}
@@ -52,7 +56,7 @@ export function AssociationPage() {
       </section>
       <section className="sponsor">
         <h2>Nossos patrocinadores</h2>
-        <p>Anuncie aqui a sua empresa e torne-se também um colaborador deste site.</p>
+        <p>{fields.patrocinio}</p>
         <Link className="button quiet" to="/contato?assunto=patrocinio">
           Quero patrocinar
         </Link>

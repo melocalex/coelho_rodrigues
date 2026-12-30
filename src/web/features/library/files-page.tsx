@@ -34,7 +34,7 @@ export function FilesPage() {
         )}
       </Loaded>
       <p className="hint">
-        É voluntário da ADVC? <Link to="/voluntarios">Envie um arquivo</Link>.
+        É voluntário da ADVC? <Link to="/admin/arquivos">Envie um arquivo</Link>.
       </p>
     </div>
   );

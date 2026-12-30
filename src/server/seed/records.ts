@@ -70,4 +70,10 @@ export const records: RecordSeed[] = [
     source: `Livro de batismos da freguesia de Oeiras. ${VIA_ADVC}`,
     people: [[1, 'Padrinho e avô'], [2, 'Madrinha e avó'], [11605, 'Mãe']],
   },
+  // Fictício e nunca visível: Teresa está viva. Os testes provam que ele não sai por nenhum caminho.
+  {
+    id: 900001, title: 'Casamento fictício de Antônio e Teresa', kind: 'Casamento', year: 1968, place: 'Lugar fictício reservado',
+    summary: 'Registro inventado para os testes.', transcription: 'Registro inventado para os testes de privacidade.', source: 'Inventado.',
+    people: [[900015, 'Noivo'], [900017, 'Noiva']],
+  },
 ];

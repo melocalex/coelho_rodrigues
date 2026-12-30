@@ -14,8 +14,8 @@ export default defineConfig({
   use: { baseURL: external ?? `http://127.0.0.1:${PORT}`, locale: 'pt-BR', trace: 'retain-on-failure', actionTimeout: 4_000 },
   projects: [
     { name: 'api', testMatch: 'api.spec.ts' },
-    { name: 'celular', testMatch: ['screens.spec.ts', 'more.spec.ts'], use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },
-    { name: 'computador', testMatch: ['screens.spec.ts', 'more.spec.ts'], use: { ...devices['Desktop Chrome'] } },
+    { name: 'celular', testMatch: ['screens.spec.ts', 'more.spec.ts', 'admin.spec.ts'], use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },
+    { name: 'computador', testMatch: ['screens.spec.ts', 'more.spec.ts', 'admin.spec.ts'], use: { ...devices['Desktop Chrome'] } },
   ],
   ...(external ? {} : { webServer: {
     command: 'node --env-file=.env dist/src/server/main.js',

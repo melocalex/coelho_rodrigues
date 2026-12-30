@@ -38,6 +38,14 @@ test.describe('quem está vivo não aparece por caminhos laterais', () => {
     expect(items.slice(-living.length).every((person: { living: boolean }) => person.living)).toBe(true);
   });
 
+  test('registro de falecido com alguém vivo não sai por nenhuma rota', async ({ request }) => {
+    const person = await (await request.get('/v1/people/900015')).json();
+    expect(person.records).toEqual([]);
+    expect((await request.get('/v1/records/900001')).status()).toBe(404);
+    const list = await (await request.get('/v1/records?q=inventado')).text();
+    expect(list).not.toMatch(/Teresa|Lugar fictício/);
+  });
+
   test('a lista de lugares não conta quem está vivo', async ({ request }) => {
     const { items } = await (await request.get('/v1/places?limit=100')).json();
     for (const place of items.slice(0, 5)) {
@@ -48,21 +56,40 @@ test.describe('quem está vivo não aparece por caminhos laterais', () => {
   });
 });
 
+const link = (endereco: string) => ({ fields: {}, items: [{ nome: 'Teste', texto: 'Teste', endereco }] });
+
 test.describe('área dos voluntários', () => {
   const upload = '/v1/files?title=Invasao&description=&fileName=a.pdf';
   const data = Buffer.from('%PDF-1.4');
   const headers = { 'content-type': 'application/octet-stream' };
+  const ANY_ID = '00000000-0000-4000-8000-000000000000';
 
   test('sem sessão, ninguém envia, muda ou apaga', async ({ request }) => {
     const answers = [
       await request.post(upload, { headers, data }),
       await request.patch('/v1/files/1', { data: { published: false } }),
       await request.delete('/v1/files/1'),
+      await request.get('/v1/inbox'),
+      await request.get(`/v1/inbox/${ANY_ID}`),
+      await request.get(`/v1/inbox/${ANY_ID}/photo`),
+      await request.patch(`/v1/inbox/${ANY_ID}`, { data: { status: 'resolvido' } }),
+      await request.delete(`/v1/inbox/${ANY_ID}`),
+      await request.put('/v1/texts/links', { data: { fields: {}, items: [] } }),
+      await request.delete('/v1/texts/links'),
     ];
     for (const answer of answers) {
       expect(answer.status()).toBe(401);
       expect((await answer.json()).error.code).toBe('ACCESS_DENIED');
     }
+  });
+
+  test('texto com link perigoso, campo a mais ou seção desconhecida é recusado', async ({ request }) => {
+    await request.post('/v1/session', { data: { key: process.env.ACCESS_KEY ?? 'chave-usada-so-nos-testes' } });
+    for (const address of ['javascript:alert(1)', 'http://example.com', '//example.com', 'data:text/html,x'])
+      expect((await request.put('/v1/texts/links', { data: link(address) })).status(), address).toBe(400);
+    expect((await request.put('/v1/texts/links', { data: { ...link('https://example.com'), pix: '1' } })).status()).toBe(400);
+    expect((await request.put('/v1/texts/historia', { data: { fields: { abertura: 'x' }, items: [] } })).status()).toBe(400);
+    for (const section of ['pix', '__proto__', 'constructor']) expect((await request.put(`/v1/texts/${section}`, { data: {} })).status(), section).toBe(404);
   });
 
   test('cookie inventado ou vencido não abre a área', async ({ request }) => {

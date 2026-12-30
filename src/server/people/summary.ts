@@ -59,3 +59,6 @@ export function hideLivingOrder<T extends { living: boolean; name: string }>(row
   const living = rows.filter((row) => row.living).toSorted((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   return [...rows.filter((row) => !row.living), ...living];
 }
+
+/** Registro ligado a alguém vivo não aparece em lugar nenhum: o texto traria data e lugar dessa pessoa. */
+export const noLivingPeople = { people: { none: { person: { living: true } } } } as const;

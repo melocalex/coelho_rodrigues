@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import { ApiError } from './app/api';
 import { router } from './app/routes';
+import { loadTexts } from './app/texts';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +21,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+await loadTexts(queryClient);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

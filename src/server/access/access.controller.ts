@@ -17,7 +17,7 @@ export class AccessController {
 
   @Post()
   @HttpCode(200)
-  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   enter(@Body() body: unknown, @Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     if (!this.access.matches(parse(loginSchema, body).key.trim()))
       throw new AppError(401, 'ACCESS_DENIED', 'A chave não confere. Copie e cole a chave inteira.');

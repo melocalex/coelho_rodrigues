@@ -20,12 +20,12 @@ export function TextField({ label, value, onChange, error, hint, ...input }: Tex
   );
 }
 
-export function TextArea({ label, value, onChange, error, hint }: Pick<TextFieldProps, 'label' | 'value' | 'onChange' | 'error' | 'hint'>) {
+export function TextArea({ label, value, onChange, error, hint, max = 1000 }: Pick<TextFieldProps, 'label' | 'value' | 'onChange' | 'error' | 'hint'> & { max?: number }) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <textarea id={id} rows={4} maxLength={1000} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={`${id}-nota`} />
+      <textarea id={id} rows={4} maxLength={max} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={`${id}-nota`} />
       <Note id={`${id}-nota`} error={error} hint={hint} />
     </div>
   );

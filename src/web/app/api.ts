@@ -1,8 +1,10 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import {
   anniversariesSchema,
   doneSchema,
   errorSchema,
+  inboxDetailSchema,
+  inboxSchema,
   kinshipSchema,
   libraryFileSchema,
   libraryListSchema,
@@ -16,8 +18,11 @@ import {
   sessionSchema,
   submissionReceiptSchema,
   type ErrorCode,
+  type FileChange,
   type Submission,
+  type SubmissionStatus,
 } from '../../shared/contracts';
+import type { AnyContent, SectionId, Texts } from '../../shared/texts';
 
 export class ApiError extends Error {
   constructor(
@@ -27,6 +32,9 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** O que dizer quando uma ação falha. */
+export const messageOf = (error: Error): string => (error instanceof ApiError ? error.message : 'Não deu certo. Confira sua internet e tente de novo.');
 
 async function call<T extends z.ZodType>(path: string, schema: T, init?: RequestInit): Promise<z.output<T>> {
   const response = await fetch(`/v1/${path}`, init);
@@ -70,8 +78,20 @@ export const api = {
       headers: { 'content-type': 'application/octet-stream' },
       body: file,
     }),
-  publishFile: ({ id, published }: { id: number; published: boolean }) => call(`files/${id}`, libraryFileSchema, json('PATCH', { published })),
+  changeFile: ({ id, ...change }: FileChange & { id: number }) => call(`files/${id}`, libraryFileSchema, json('PATCH', change)),
   removeFile: (id: number) => call(`files/${id}`, doneSchema, { method: 'DELETE' }),
+  inbox: (status: SubmissionStatus, cursor?: string) => call(`inbox?${params({ status, cursor })}`, inboxSchema),
+  submission: (id: string) => call(`inbox/${id}`, inboxDetailSchema),
+  changeSubmission: ({ id, ...change }: { id: string; status?: SubmissionStatus; note?: string }) => call(`inbox/${id}`, doneSchema, json('PATCH', change)),
+  removeSubmission: (id: string) => call(`inbox/${id}`, doneSchema, { method: 'DELETE' }),
+  texts: async (): Promise<Texts> => {
+    const texts = await call('texts', z.record(z.string(), z.unknown()));
+    // O servidor já conferiu cada seção com `contentSchema`. Repetir aqui custaria tempo na abertura do site.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    return texts as unknown as Texts;
+  },
+  saveText: ({ id, content }: { id: SectionId; content: AnyContent }) => call(`texts/${id}`, doneSchema, json('PUT', content)),
+  resetText: (id: SectionId) => call(`texts/${id}`, doneSchema, { method: 'DELETE' }),
   session: () => call('session', sessionSchema),
   enter: (key: string) => call('session', sessionSchema, json('POST', { key })),
   leave: () => call('session', sessionSchema, { method: 'DELETE' }),
