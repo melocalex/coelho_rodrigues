@@ -1,4 +1,5 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
@@ -80,6 +81,8 @@ test.describe('área dos voluntários', () => {
       await request.get('/v1/inbox'),
       await request.get('/v1/inbox/summary'),
       await request.get('/v1/inbox/activity'),
+      await request.get('/v1/inbox/planilha?kind=associacao'),
+      await request.get('/v1/audit'),
       await request.get(`/v1/inbox/${ANY_ID}`),
       await request.get(`/v1/inbox/${ANY_ID}/photo`),
       await request.patch(`/v1/inbox/${ANY_ID}`, { data: { status: 'resolvido' } }),
@@ -247,6 +250,55 @@ function family({ birth = { precision: 'ano', value: '1970' }, ...change }: Reco
     ...change,
   };
 }
+
+test('mapa: só quem já faleceu, um ponto por município e a linha de uma pessoa', async ({ request }) => {
+  const all = await (await request.get('/v1/places/map')).json();
+  const names = all.points.map((point: { name: string }) => point.name);
+  expect(names).toContain('Paulistana, Piauí, Brasil');
+  expect(names).toContain('Paço de Sousa, Penafiel, Porto, Portugal');
+  expect(JSON.stringify(all), 'lugar de pessoa viva').not.toContain('reservado');
+  expect(all.routes).toContainEqual({ from: 'paco de sousa|portugal', to: 'paulistana|piaui', people: expect.any(Number) });
+  const line = await (await request.get('/v1/places/map?person=11853')).json();
+  expect(line.points.map((point: { key: string }) => point.key)).toEqual(['paco de sousa|portugal']);
+  expect((await request.get('/v1/places/map?person=123456')).status()).toBe(404);
+  expect((await request.get('/v1/places/map?person=x')).status()).toBe(400);
+});
+
+test('calendário para assinar: um evento por dia, sem pessoa viva', async ({ request }) => {
+  const response = await request.get('/v1/anniversaries.ics');
+  expect(response.headers()['content-type']).toContain('text/calendar');
+  const text = await response.text();
+  expect(text.split('\r\n').every((line) => Buffer.byteLength(line) <= 75), 'linhas curtas').toBe(true);
+  const plain = text.replaceAll('\r\n ', '');
+  expect(plain).toContain('DTSTART;VALUE=DATE:20240903');
+  expect(plain).toContain('Valério Coelho Rodrigues nasceu em 1713');
+  expect(plain).toMatch(/aniversarios\?dia=9-3/);
+  expect(plain).not.toContain('Helena Moura');
+});
+
+test('aviso de envio novo leva só a quantidade', async () => {
+  test.setTimeout(30_000);
+  const heard = new Promise<string>((resolve) => {
+    const server = createServer((request, reply) => {
+      let body = '';
+      request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+      request.on('end', () => {
+        reply.end();
+        server.close();
+        resolve(body);
+      });
+    }).listen(3198);
+  });
+  const site = spawn('node', ['--env-file=.env', 'dist/src/server/main.js'], { env: { ...process.env, PORT: '3199', NOTIFY_URL: 'http://127.0.0.1:3198/aviso' }, stdio: 'ignore' });
+  try {
+    await expect.poll(() => fetch('http://127.0.0.1:3199/v1/session').then((r) => r.status, () => 0), { timeout: 10_000 }).toBe(200);
+    const sent = await fetch('http://127.0.0.1:3199/v1/submissions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(family()) });
+    expect(sent.status).toBe(201);
+    expect(await heard).toMatch(/^Site da família: \d+ envios? novos? no painel\.( \d+ esperando há uma semana ou mais\.)?$/);
+  } finally {
+    site.kill();
+  }
+});
 
 test('aniversários do site antigo: quem pode estar vivo não sai do script', async ({ request: _request }, info) => {
   const { stdout, stderr } = await promisify(execFile)('node', ['scripts/importar-aniversarios.mjs', '--de=12-31', '--fonte=test/e2e/aniversarios-antigo.html']);

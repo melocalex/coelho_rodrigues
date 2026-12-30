@@ -66,6 +66,14 @@ test('achar um lugar digitando, sem acento', async ({ page }, info) => {
   await page.goto('/locais');
   await expect(page.getByRole('link', { name: /Oeiras/ }).first()).toBeVisible();
   await shot(page, info, 'locais');
+  await page.getByRole('radio', { name: 'Piauí e vizinhos' }).check();
+  await shot(page, info, 'mapa-piaui');
+  await page.goto('/pessoa/1');
+  await page.getByRole('link', { name: 'Mapa da linhagem' }).click();
+  await expect(page.getByRole('heading', { name: 'De onde veio a família' })).toBeVisible();
+  await expect(page.getByText('De Paço de Sousa para Paulistana')).toBeVisible();
+  await page.getByRole('link', { name: /^Paulistana, Piauí, Brasil: / }).click();
+  await expect(page).toHaveURL(/campo=lugar&q=Paulistana/);
 });
 
 test('fale conosco valida e envia; ajuda e mais abrem', async ({ page }, info) => {

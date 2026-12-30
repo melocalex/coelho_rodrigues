@@ -64,6 +64,14 @@ export function InboxPanel() {
           </li>
         ))}
       </ul>
+      {kind && !q && (
+        <p>
+          <a href={`/v1/inbox/planilha?kind=${kind}`} download>
+            Baixar planilha: {SUBMISSION_KINDS[kind]}
+          </a>{' '}
+          <small>Todas as situações, com contato. Guarde com cuidado.</small>
+        </p>
+      )}
       {query.isError && <p className="notice error">{messageOf(query.error)}</p>}
       {query.isSuccess && items.length === 0 && <p className="notice">Nenhum envio aqui.</p>}
       <ul className="inbox">

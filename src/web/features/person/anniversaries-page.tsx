@@ -64,6 +64,18 @@ export function AnniversariesPage() {
         </button>
       )}
       <MonthDays month={month} days={query.data?.pages[0]?.days ?? []} onPick={(picked) => go(new Date(Date.UTC(YEAR, month - 1, picked)))} />
+      <section>
+        <h2>Receber no celular</h2>
+        <p>Assine o calendário da família. As datas aparecem no seu calendário e se atualizam sozinhas.</p>
+        <p className="actions">
+          <a className="button" href={`webcal://${window.location.host}/v1/anniversaries.ics`}>
+            Assinar o calendário
+          </a>
+        </p>
+        <p className="hint">
+          Usa o Google Agenda? No computador, abra “Outras agendas”, “Do URL”, e cole: <span className="address">{window.location.origin}/v1/anniversaries.ics</span>
+        </p>
+      </section>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream, type ReadStream } from 'node:fs';
-import { mkdir, open, rm } from 'node:fs/promises';
+import { mkdir, open, rm, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { FILE_MAX_BYTES, FILE_TYPES } from '../../shared/contracts.js';
@@ -54,6 +54,11 @@ export class FileStore {
 
   read(storedAs: string): ReadStream {
     return createReadStream(join(this.folder, storedAs));
+  }
+
+  /** `null` quando o arquivo não existe mais. */
+  async sizeOf(storedAs: string): Promise<number | null> {
+    return stat(join(this.folder, storedAs)).then(({ size }) => size, () => null);
   }
 
   async remove(storedAs: string): Promise<void> {

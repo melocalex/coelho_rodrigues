@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { shot } from './shot.js';
 
@@ -179,4 +180,30 @@ test('voluntário envia, oculta e apaga um arquivo', async ({ page, browser, bas
   expect((await page.request.get(href)).status()).toBe(404);
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page.getByLabel('Chave dos voluntários')).toBeVisible();
+});
+
+test('auditoria aponta o que conferir, e a planilha sai sem fórmula', async ({ page }, info) => {
+  const mail = `planilha-${info.project.name}@example.com`;
+  const sent = await page.request.post('/v1/submissions', {
+    data: { kind: 'associacao', city: '=1+1', state: 'Piauí', family: 'Neta de João; "Zeca"', relatedPersonId: 1, contact: { name: 'Planilha Teste', email: mail, phone: '+55 89 99999-0000' }, consent: true },
+  });
+  const { protocol } = await sent.json();
+  await enter(page, '/admin/auditoria');
+  await expect(page.getByRole('heading', { name: 'Pessoas: 74' })).toBeVisible();
+  // O acervo de demonstração passa em tudo.
+  await page.getByText(/^\d+ conferências sem problema$/).click();
+  await expect(page.getByText('Pais sem casamento anotado')).toBeVisible();
+  await expect(page.getByText('Faleceu antes de nascer')).toBeVisible();
+  await shot(page, info, 'painel-auditoria');
+  await page.goto('/admin?tipo=associacao');
+  const waiting = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Baixar planilha: Associação' }).click();
+  const text = await readFile(await (await waiting).path(), 'utf8');
+  expect(text.startsWith('\uFEFF"Protocolo";"Recebido"')).toBe(true);
+  const line = text.split('\r\n').find((row) => row.includes(protocol)) ?? '';
+  expect(line).toContain(`"${mail}";"'+55 89 99999-0000"`);
+  expect(line).toContain(`"'=1+1"`);
+  expect(line).toContain('Neta de João; ""Zeca');
+  await page.goto('/admin/historico');
+  await expect(page.getByText('Planilha baixada: Associação').first()).toBeVisible();
 });

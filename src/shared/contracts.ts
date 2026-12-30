@@ -302,6 +302,7 @@ export const inboxQuerySchema = z.object({
   cursor: z.uuid().optional(),
 });
 export type InboxQuery = z.infer<typeof inboxQuerySchema>;
+export const sheetQuerySchema = z.object({ kind: submissionKind });
 export const submissionChangeSchema = z.object({ status: submissionStatus, note: z.string().trim().max(2000) }).partial();
 const inboxItemSchema = z.object({
   id: z.string(),
@@ -324,7 +325,7 @@ export const inboxSummarySchema = z.object({
 });
 export type InboxSummary = z.infer<typeof inboxSummarySchema>;
 
-const action = z.enum(['novo', 'andamento', 'resolvido', 'anotacao', 'apagado', 'texto-publicado', 'texto-de-fabrica', 'arquivo-enviado', 'arquivo-mudado', 'arquivo-apagado']);
+const action = z.enum(['novo', 'andamento', 'resolvido', 'anotacao', 'apagado', 'texto-publicado', 'texto-de-fabrica', 'arquivo-enviado', 'arquivo-mudado', 'arquivo-apagado', 'planilha-baixada']);
 export type Action = z.infer<typeof action>;
 export const activityQuerySchema = z.object({ cursor: id.optional() });
 export const activitySchema = z.object({
@@ -361,6 +362,22 @@ export const placesSchema = z.object({
   items: z.array(z.object({ name: z.string(), people: z.number() })),
   /** Quantos lugares combinam com a busca, além dos que vieram na lista. */
   total: z.number(),
+});
+
+export const mapQuerySchema = z.object({ person: id.optional() });
+export const mapSchema = z.object({
+  points: z.array(z.object({ key: z.string(), name: z.string(), lat: z.number(), lon: z.number(), people: z.number(), since: z.number().nullable() })),
+  /** Do nascimento à morte da mesma pessoa, ou do nascimento do pai ou da mãe ao do filho. */
+  routes: z.array(z.object({ from: z.string(), to: z.string(), people: z.number() })),
+  missing: z.number(),
+});
+export type FamilyMap = z.infer<typeof mapSchema>;
+
+// ---------- Painel: auditoria do acervo ----------
+
+export const auditSchema = z.object({
+  types: z.array(z.object({ name: z.string(), total: z.number(), fields: z.array(z.object({ label: z.string(), filled: z.number(), of: z.number() })) })),
+  checks: z.array(z.object({ label: z.string(), help: z.string(), count: z.number(), examples: z.array(z.object({ name: z.string(), path: z.string() })) })),
 });
 
 // ---------- Arquivos ----------

@@ -54,7 +54,7 @@ export function Shell() {
           <Link to="/historia">História</Link>
           <Link to="/livro">Livro da genealogia</Link>
           <Link to="/registros">Registros</Link>
-          <Link to="/locais">Locais</Link>
+          <Link to="/locais">Mapa da família</Link>
           <Link to="/aniversarios">Aniversários</Link>
           <Link to="/arquivos">Arquivos</Link>
           <Link to="/associacao">Associação e doações</Link>

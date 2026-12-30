@@ -31,6 +31,7 @@ export const router = createBrowserRouter([
           { index: true, lazy: async () => ({ Component: (await import('../features/admin/inbox-panel')).InboxPanel }) },
           { path: 'envios/:id', lazy: async () => ({ Component: (await import('../features/admin/submission-panel')).SubmissionPanel }) },
           { path: 'historico', lazy: async () => ({ Component: (await import('../features/admin/activity-panel')).ActivityPanel }) },
+          { path: 'auditoria', lazy: async () => ({ Component: (await import('../features/admin/audit-panel')).AuditPanel }) },
           { path: 'arquivos', lazy: async () => ({ Component: (await import('../features/admin/files-panel')).FilesPanel }) },
           { path: 'textos', lazy: async () => ({ Component: (await import('../features/admin/texts-panel')).TextsPanel }) },
           { path: 'textos/:section', lazy: async () => ({ Component: (await import('../features/admin/text-editor')).TextEditorPanel }) },

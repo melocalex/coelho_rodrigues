@@ -82,6 +82,11 @@ function Actions({ person }: { person: PersonDetail }) {
         </Link>
       </li>
       <li>
+        <Link to={`/locais?pessoa=${person.id}`}>
+          <Icon name="map" /> Mapa da linhagem
+        </Link>
+      </li>
+      <li>
         <ExternalLink href={`https://wa.me/?text=${encodeURIComponent(message)}`}>
           <Icon name="share" /> Mandar no WhatsApp
         </ExternalLink>

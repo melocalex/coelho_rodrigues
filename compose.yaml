@@ -7,6 +7,8 @@ services:
     ports: ['127.0.0.1:${PORTA:-8080}:3000']
     environment:
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      # Endereço que recebe um aviso a cada envio novo, como https://ntfy.sh/um-nome-dificil. Vazio: sem aviso.
+      NOTIFY_URL: ${NOTIFY_URL:-}
     volumes: ['dados:/data']
     stop_grace_period: 30s
     cap_drop: [ALL]

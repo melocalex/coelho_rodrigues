@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Header, Inject, Param, ParseUUIDPipe, Patch, Query, Res, UseGuards } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
-import { activityQuerySchema, inboxQuerySchema, submissionChangeSchema, type Action } from '../../shared/contracts.js';
+import { activityQuerySchema, inboxQuerySchema, sheetQuerySchema, submissionChangeSchema, SUBMISSION_KINDS, type Action } from '../../shared/contracts.js';
 import { VolunteerGuard } from '../access/access.guard.js';
 import { notFound } from '../common/errors.js';
 import { parse } from '../common/parse.js';
@@ -32,6 +32,19 @@ export class InboxController {
   @Header('cache-control', 'no-store')
   activity(@Query() query: unknown) {
     return this.inbox.activity(parse(activityQuerySchema, query).cursor);
+  }
+
+  /** Planilha com contato. A saída fica anotada no histórico. */
+  @Get('planilha')
+  async sheet(@Query() query: unknown, @Res() reply: FastifyReply) {
+    const { kind } = parse(sheetQuerySchema, query);
+    const sheet = await this.inbox.sheet(kind);
+    await this.prisma.activity.create({ data: { action: 'planilha-baixada', subject: SUBMISSION_KINDS[kind] } });
+    return reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${kind}.csv"`)
+      .header('cache-control', 'no-store')
+      .send(sheet);
   }
 
   @Get(':id')

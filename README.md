@@ -32,9 +32,19 @@ Abra <http://localhost:8080>. O contêiner leva tudo: o site, a API e o banco.
 - A chave abre o painel, em `/admin`. Ele mostra contatos de quem enviou formulários. Trate a chave como senha.
 - O site atende só no próprio computador. Para publicar, ponha na frente um proxy com HTTPS e use `TRUST_PROXY=1`.
 
+### Receber aviso de envio novo
+
+Instale o aplicativo [ntfy](https://ntfy.sh) no celular dos voluntários e assine um canal com nome difícil de adivinhar. Depois:
+
+```bash
+NOTIFY_URL=https://ntfy.sh/nome-dificil docker compose up -d
+```
+
+O aviso diz só quantos envios esperam. Quem souber o nome do canal consegue ler os avisos.
+
 ### Trazer o texto do livro
 
-O texto completo do livro é da ADVC e não vem no repositório. Com a autorização dela, rode com o site no ar (precisa do Node 24):
+O texto completo do livro é da ADVC e não vem no repositório. A ADVC autorizou a cópia. Rode com o site no ar (precisa do Node 24):
 
 ```bash
 docker compose exec -T site cat /data/chave-voluntarios | node scripts/importar-livro.mjs http://127.0.0.1:8080
@@ -64,7 +74,9 @@ O site da ADVC recebe um pedido por segundo. O ano inteiro (`--dias=366`) leva p
 - Livro da genealogia: índice na capa, resumo de cada capítulo, busca no texto e “continuar de onde parou”.
 - Aniversários por dia, impressão e todos os endereços do site antigo.
 - Painel dos voluntários: fila por tempo de espera, comparação com o acervo, possíveis repetidos, histórico, arquivos e textos.
-- Busca de locais a cada letra e mapa na página da pessoa.
+- Mapa da família e da linha de cada pessoa, com os caminhos de Portugal ao Piauí. Busca de locais a cada letra.
+- Calendário de aniversários para assinar no celular.
+- Auditoria do acervo e planilha dos envios no painel.
 - Fale conosco e ajuda.
 - Registros antigos com busca no texto original e fotos dos livros mais nítidas.
 - Formulários para incluir família, corrigir e se associar. Eles conferem datas e guardam rascunho.

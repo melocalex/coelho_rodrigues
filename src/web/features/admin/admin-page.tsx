@@ -58,6 +58,7 @@ function Inside() {
           Envios{fresh > 0 && <b>{fresh}<span className="sr-only"> novos</span></b>}
         </NavLink>
         <NavLink to="/admin/historico">Histórico</NavLink>
+        <NavLink to="/admin/auditoria">Auditoria</NavLink>
         <NavLink to="/admin/arquivos">Arquivos</NavLink>
         <NavLink to="/admin/textos">Textos</NavLink>
         <button type="button" className="linklike" onClick={() => leave.mutate()}>

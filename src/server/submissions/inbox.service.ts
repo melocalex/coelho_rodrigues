@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { LATE_DAYS, type InboxQuery, type PersonDetail } from '../../shared/contracts.js';
+import { LATE_DAYS, SUBMISSION_STATUS, type InboxQuery, type PersonDetail, type SubmissionKind } from '../../shared/contracts.js';
 import { normalize } from '../../shared/text.js';
 import { notFound } from '../common/errors.js';
 import { PrismaService } from '../common/prisma.service.js';
 import { PeopleService } from '../people/people.service.js';
 import { contactOf, correctedField, describe, gistOf, proposedName } from './describe.js';
+import { toSheet } from './sheet.js';
 
 const PAGE = 30;
 const FOUND = 60;
+const SHEET_ROWS = 5000;
 const DAY_MS = 86_400_000;
 const rowSelect = { id: true, protocol: true, kind: true, status: true, payload: true, personId: true, warnings: true, createdAt: true } as const;
 
@@ -97,6 +99,32 @@ export class InboxService {
       history: history.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() })),
       next: next?.id ?? null,
     };
+  }
+
+  /** Uma linha por envio, do mais novo para o mais antigo, com os mesmos nomes de campo do painel. */
+  async sheet(kind: SubmissionKind): Promise<string> {
+    const rows = await this.prisma.submission.findMany({
+      where: { kind },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: SHEET_ROWS,
+      select: { protocol: true, status: true, payload: true, personId: true, note: true, createdAt: true },
+    });
+    return toSheet(
+      rows.map(({ protocol, status, payload, personId, note, createdAt }) => {
+        const { name, email, phone } = contactOf(payload);
+        return {
+          Protocolo: protocol,
+          Recebido: createdAt.toLocaleString('pt-BR', { timeZone: 'America/Fortaleza' }),
+          Situação: SUBMISSION_STATUS[status],
+          'Quem enviou': name,
+          'E-mail': email,
+          Telefone: phone,
+          'Número no acervo': personId === null ? '' : String(personId),
+          ...Object.fromEntries(describe(payload).map(({ label, value }) => [label, value])),
+          Anotação: note,
+        };
+      }),
+    );
   }
 
   async activity(cursor: number | undefined) {

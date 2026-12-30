@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   activitySchema,
   anniversariesSchema,
+  auditSchema,
   doneSchema,
   errorSchema,
   inboxDetailSchema,
@@ -12,6 +13,7 @@ import {
   libraryListSchema,
   pedigreeSchema,
   peopleListSchema,
+  mapSchema,
   personDetailSchema,
   placesSchema,
   recordDetailSchema,
@@ -73,6 +75,8 @@ export const api = {
     call(`records?${params({ q, place, cursor })}`, recordListSchema),
   record: (id: number) => call(`records/${id}`, recordDetailSchema),
   places: (q: string) => call(`places?${params({ q })}`, placesSchema),
+  map: (person: number | undefined) => call(`places/map?${params({ person })}`, mapSchema),
+  audit: () => call('audit', auditSchema),
   submit: (submission: Submission) => call('submissions', submissionReceiptSchema, json('POST', submission)),
   files: () => call('files', libraryListSchema),
   upload: ({ file, title, description }: { file: File; title: string; description: string }) =>

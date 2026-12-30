@@ -7,6 +7,7 @@ import { tidyName } from '../../shared/text.js';
 import { AppError, notFound } from '../common/errors.js';
 import { parse } from '../common/parse.js';
 import { PrismaService } from '../common/prisma.service.js';
+import { NoticeService } from './notice.service.js';
 
 /** Sem 0, O, 1 e I: o protocolo é lido em voz alta e copiado à mão. */
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -14,7 +15,10 @@ const newProtocol = (): string => `CR-${Array.from({ length: 8 }, () => ALPHABET
 
 @Controller('v1/submissions')
 export class SubmissionsController {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(NoticeService) private readonly notice: NoticeService,
+  ) {}
 
   /** Guarda o envio para um voluntário conferir. A árvore não muda aqui. */
   @Post()
@@ -29,6 +33,7 @@ export class SubmissionsController {
       data: { protocol: newProtocol(), kind: input.kind, personId, payload, photo, warnings },
       select: { protocol: true },
     });
+    this.notice.soon();
     return { protocol: saved.protocol, warnings };
   }
 

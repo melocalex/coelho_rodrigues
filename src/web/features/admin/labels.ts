@@ -12,4 +12,5 @@ export const ACTIONS: Record<Action, string> = {
   'arquivo-enviado': 'Arquivo enviado',
   'arquivo-mudado': 'Arquivo mudado',
   'arquivo-apagado': 'Arquivo apagado',
+  'planilha-baixada': 'Planilha baixada',
 };
