@@ -9,6 +9,6 @@ export const BANK = [
 ];
 /**
  * A chave PIX da ADVC é o CNPJ. Os bancos esperam só os números.
- * `public/imagens/pix.svg` é o QR code desta chave, sem valor. Mudou a chave? Gere o QR de novo e leia-o para conferir.
+ * `public/imagens/pix.svg` é o QR code desta chave, sem valor. Mudou a chave? Gere outro QR no aplicativo do banco e troque o arquivo.
  */
 export const PIX_KEY = '41246426000107';

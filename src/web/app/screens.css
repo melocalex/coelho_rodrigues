@@ -84,7 +84,7 @@ summary { cursor: pointer; min-height: 44px; padding: 9px 0; }
 .trust.incerto { background: #fff; color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
 .hints { border-radius: 10px; background: #fef6da; padding: 16px 18px; }
 .siblings summary { font: 700 1.5rem var(--title); }
-.children { counter-reset: filho; margin-bottom: 14px; border-top: 1px solid var(--line); }
+.people + .button { margin-top: 14px; }
 .lineage > li { position: relative; padding-left: 26px; }
 .lineage > li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 3px; background: var(--line); }
 .lineage > li:first-child::before { top: 50%; }

@@ -230,8 +230,9 @@ function Children({ people }: { people: PersonDetail['siblings'] }) {
   const [all, setAll] = useState(false);
   const shown = all ? people : people.slice(0, CHILDREN_SHOWN);
   if (people.length === 0) return null;
-  // Com alguém vivo na lista, dizer que ela segue a idade entregaria a posição dessa pessoa.
-  const byAge = people.length > 1 && !people.some((child) => child.living);
+  // Só promete a ordem de idade quando todos têm ano. Quem está vivo nunca tem, e assim a posição não entrega a idade.
+  const years = people.map((child) => child.birthYear);
+  const byAge = people.length > 1 && years.every((year, i) => year !== null && year >= (years[i - 1] ?? 0));
   return (
     <>
       <h2>{people.length === 1 ? '1 filho' : `${people.length} filhos`}</h2>
