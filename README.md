@@ -74,6 +74,7 @@ O site da ADVC recebe um pedido por segundo. O ano inteiro (`--dias=366`) leva p
 - Livro da genealogia: índice na capa, resumo de cada capítulo, busca no texto e “continuar de onde parou”.
 - Aniversários por dia, impressão e todos os endereços do site antigo.
 - Painel dos voluntários: fila por tempo de espera, comparação com o acervo, possíveis repetidos, histórico, arquivos e textos.
+- Importação das fichas do site antigo da ADVC, com o mesmo número de cada pessoa (`scripts/coletar-acervo.mjs` e `scripts/importar-acervo.mjs`).
 - Mapa da família e da linha de cada pessoa, com os caminhos de Portugal ao Piauí. Busca de locais a cada letra.
 - Calendário de aniversários para assinar no celular.
 - Auditoria do acervo e planilha dos envios no painel.

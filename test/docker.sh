@@ -32,6 +32,15 @@ born="$(curl -sf "http://127.0.0.1:$PORTA/v1/anniversaries?month=12&day=31")"
 check 'aniversário do site antigo aparece' "$(grep -c '"id":990001,"kind":"nascimento","name":"Falecida' <<<"$born")" 1
 check 'quem pode estar vivo não aparece' "$(grep -c Sigilosa <<<"$born" || true)" 0
 
+old="$(mktemp -d)"
+mkdir -p "$old/paginas/800"
+iconv -f utf-8 -t cp1252 test/e2e/ficha-antiga.html | gzip > "$old/paginas/800/800001.html.gz"
+iconv -f utf-8 -t cp1252 test/e2e/filha-antiga.html | gzip > "$old/paginas/800/800003.html.gz"
+node scripts/importar-acervo.mjs --pasta="$old" 2>/dev/null | docker exec -i "$site" psql -q -h /tmp coelho_rodrigues
+rm -r "$old"
+check 'ficha do site antigo entra com os vínculos' "$(curl -sf "http://127.0.0.1:$PORTA/v1/people/800001" | grep -c '"id":800003')" 1
+check 'filha viva entra sem data' "$(curl -sf "http://127.0.0.1:$PORTA/v1/people/800003" | grep -c 1950 || true)" 0
+
 docker exec "$site" sh -c 'kill -9 $(ps -o pid,args | grep "[n]ode dist" | awk "{print \$1}")'
 back 1
 check 'site morto: volta com os dados' "$(q 'select count(*) from "Submission"')" 1

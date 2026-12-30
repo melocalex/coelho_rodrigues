@@ -61,6 +61,15 @@ model Person {
   occupation     String?
   notes          String?
   familySearchId String?
+  /// Nome de solteira ou de registro.
+  birthName      String?
+  /// Data já escrita para a tela: “23/02/1680” ou “entre 1745 e 1746”.
+  baptism        String?
+  baptismPlace   String?
+  burial         String?
+  burialPlace    String?
+  /// Nome do arquivo de foto no site da ADVC. Ainda não aparece na tela.
+  photo          String?
   fatherId       Int?
   motherId       Int?
   /// Ordem entre irmãos quando a data não decide.
@@ -90,6 +99,8 @@ model Union {
   bId   Int
   label String?
   place String?
+  /// “separação em 10/05/1990”.
+  ending String?
   a     Person  @relation("a", fields: [aId], references: [id])
   b     Person  @relation("b", fields: [bId], references: [id])
 

@@ -130,7 +130,7 @@ export class PeopleService {
     ];
     for (const { union, spouse } of unions) {
       const hidden = row.living || spouse.living;
-      const label = [union.label, union.place].filter(Boolean).join(', ');
+      const label = [union.label, union.place, union.ending].filter(Boolean).join(', ');
       groups.set(spouse.id, { spouse: toSummary(spouse), label: hidden ? null : label || null, children: [] });
     }
     for (const child of hideLivingOrder(children)) {
@@ -189,9 +189,12 @@ function facts(row: DetailRow): PersonDetail['facts'] {
       value: formatDate(row.deathDate) ?? row.deathLabel ?? row.deathYear?.toString() ?? null,
       place: row.deathPlace,
     },
+    { field: 'batismo', label: 'Batismo', value: row.baptism, place: row.baptismPlace },
+    { field: 'sepultamento', label: 'Sepultamento', value: row.burial, place: row.burialPlace },
+    { field: 'solteira', label: 'Nome de nascimento', value: row.birthName, place: null },
     { field: 'pais', label: 'Pais', value: null, place: null },
     { field: 'casamento', label: 'Casamento', value: null, place: null },
-    { field: 'profissao', label: 'Ocupação', value: row.occupation, place: null },
+    { field: 'profissao', label: 'Profissão', value: row.occupation, place: null },
   ];
   // A data do casamento também é do cônjuge: se ele está vivo, ela não sai.
   const spouseLives = row.unionsA.some((union) => union.b.living) || row.unionsB.some((union) => union.a.living);

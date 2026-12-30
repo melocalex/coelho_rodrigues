@@ -1,7 +1,8 @@
 import { execFile, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
+import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
 test.describe('privacidade de quem está vivo', () => {
@@ -315,6 +316,24 @@ test('aviso de envio novo leva só a quantidade', async () => {
   } finally {
     site.kill();
   }
+});
+
+test('fichas do site antigo: vínculos, datas e quem está vivo', async ({ request: _request }, info) => {
+  const folder = info.outputPath('acervo');
+  // O site antigo não usa UTF-8.
+  await mkdir(`${folder}/paginas/800`, { recursive: true });
+  for (const [id, page] of [[800_001, 'ficha-antiga'], [800_003, 'filha-antiga']])
+    await writeFile(`${folder}/paginas/800/${id}.html.gz`, gzipSync(Buffer.from(await readFile(`test/e2e/${page}.html`, 'utf8'), 'latin1')));
+  const { stdout } = await promisify(execFile)('node', ['scripts/importar-acervo.mjs', `--pasta=${folder}`]);
+  expect(stdout, 'texto de fora nunca vai solto no comando').not.toContain('Fict');
+  const [people, couples] = [...stdout.matchAll(/decode\('([^']+)'/g)].map(([, text]): unknown => JSON.parse(Buffer.from(text ?? '', 'base64').toString()));
+  expect(people).toMatchObject([
+    { id: 800_001, name: 'Fulano Fictício', nickname: 'Lano', sex: 'M', living: false, birthDate: '1883-02-14', birthPlace: 'Jaicós, Piauí, Brasil', occupation: 'Vaqueiro' },
+    // Casou em 1910: já faleceu, mesmo sem data. A foto não diz o sexo; o casamento diz.
+    { id: 800_002, sex: 'F', living: false, photo: 'f800002.jpg', notes: "Nome com 'aspas'; DROP TABLE." },
+    { id: 800_003, sex: 'F', living: true, birthDate: '1950-02-01', fatherId: 800_001, motherId: 800_002, birthOrder: 1 },
+  ]);
+  expect(couples).toEqual([{ aId: 800_001, bId: 800_002, label: '1910' }]);
 });
 
 test('aniversários do site antigo: quem pode estar vivo não sai do script', async ({ request: _request }, info) => {

@@ -88,6 +88,14 @@ Regras:
 - O script deixa de fora a lista de pessoas com resultado de DNA. Resultado de DNA é dado sensível na LGPD.
 - `GET /v1/texts` não leva o livro, para não pesar na abertura de cada página.
 
+## Acervo da ADVC
+
+- `scripts/coletar-acervo.mjs` guarda cada ficha original em uma pasta fora do repositório. Ele para e continua de onde parou.
+- Um pedido por vez: o servidor da ADVC não aguenta pedidos em paralelo.
+- `scripts/importar-acervo.mjs` lê a pasta e entrega o SQL. Faltou um campo? Mude `ficha-advc.mjs` e importe de novo, sem baixar nada.
+- Os dados de quem está vivo entram no banco e nunca saem da API. `isDead`, em `regras-advc.mjs`, só diz “falecido” quando não há dúvida.
+- A pasta coletada e a cópia do banco têm dados pessoais. Elas nunca vão para o repositório nem para serviço de fora.
+
 ## Aniversários
 
 - `/aniversarios` junta o acervo e a tabela `OldSiteAnniversary`. Quem está no acervo vale pelo acervo.
