@@ -15,8 +15,11 @@ test('envio chega ao painel, muda de situação, recebe anotação e é apagado'
   const name = `Maria ${info.project.name === 'celular' ? 'Celeste' : 'Clemente'} Teste`;
   const family = {
     kind: 'familia', relatedPersonId: 900015, relation: 'filho',
-    person: { name, sex: 'F', living: false, birth: { precision: 'exata', value: '1965-02-03' }, birthPlace: 'Oeiras', death: { precision: 'cerca', value: '2001' }, deathPlace: '', occupation: '' },
-    spouseName: '', children: [{ name: 'João Teste Silva', birth: { precision: 'ano', value: '1990' } }], source: '<b>Certidão</b>', photo: null,
+    person: { name, sex: 'F', living: false, birth: { precision: 'exata', value: '1965-02-03' }, birthPlace: 'Oeiras', death: { precision: 'cerca', value: '2001' }, deathPlace: '', occupation: '',
+      nickname: 'Cecé', marriedName: 'Maria Silva', baptism: { precision: 'ano', value: '1966' }, baptismPlace: 'Igreja Matriz', burial: { precision: 'ano', value: '2002' }, burialPlace: 'Cemitério Velho',
+      familySearchId: 'ABCD-123', notes: 'Nota de teste' },
+    spouseName: 'Caio Teste', marriage: { precision: 'ano', value: '1988' }, marriagePlace: 'Picos', ending: 'divorcio', endingDate: { precision: 'ano', value: '1995' },
+    children: [{ name: 'João Teste Silva', sex: 'M', birth: { precision: 'ano', value: '1990' } }], source: '<b>Certidão</b>', photo: null,
     contact: { name, email: 'teste@example.com', phone: '(89) 99999-0000' }, consent: true,
   };
   const sent = await page.request.post('/v1/submissions', { data: family });
@@ -32,6 +35,9 @@ test('envio chega ao painel, muda de situação, recebe anotação e é apagado'
   await expect(page.getByText('João Teste Silva')).toBeVisible();
   await expect(page.getByText('<b>Certidão</b>')).toBeVisible();
   await expect(page.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', new RegExp(`^https://wa.me/5589999990000\\?text=.*${protocol}`));
+  // Todo campo da ficha chega com nome legível.
+  for (const label of ['Pessoa: Apelido', 'Pessoa: Nome de casada ou casado', 'Pessoa: Batismo', 'Pessoa: Local do batismo', 'Pessoa: Sepultamento', 'Pessoa: Local do sepultamento', 'Pessoa: Código no FamilySearch', 'Pessoa: Notas', 'Casamento', 'Local do casamento', 'Fim da união', 'Data da separação', 'Filho 1: Sexo'])
+    await expect(page.getByText(label, { exact: true }).first(), label).toBeVisible();
   await page.getByLabel('Anotação dos voluntários').fill('Conferir na paróquia.');
   await page.getByRole('button', { name: 'Salvar anotação' }).click();
   await expect(page.getByRole('button', { name: 'Salvar anotação' })).toBeDisabled();

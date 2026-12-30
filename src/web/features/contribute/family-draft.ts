@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { familySubmissionSchema, personSummarySchema, type PartialDate } from '../../../shared/contracts';
+import { familySubmissionSchema, personSummarySchema, UNKNOWN_DATE } from '../../../shared/contracts';
 import { createStore } from '../../app/stored';
 import { emptyContact, type Contact } from './contact';
 import { errorsOf, type Errors } from './validate';
@@ -24,21 +24,37 @@ const draftSchema = z.object({
     death: date,
     deathPlace: z.string(),
     occupation: z.string(),
+    // Com valor padrão, o rascunho guardado antes destes campos continua valendo.
+    nickname: z.string().default(''),
+    marriedName: z.string().default(''),
+    baptism: date.default(UNKNOWN_DATE),
+    baptismPlace: z.string().default(''),
+    burial: date.default(UNKNOWN_DATE),
+    burialPlace: z.string().default(''),
+    familySearchId: z.string().default(''),
+    notes: z.string().default(''),
   }),
   spouseName: z.string(),
-  children: z.array(z.object({ key: z.string(), name: z.string(), birth: date })),
+  marriage: date.default(UNKNOWN_DATE),
+  marriagePlace: z.string().default(''),
+  ending: z.enum(['', 'separacao', 'divorcio']).default(''),
+  endingDate: date.default(UNKNOWN_DATE),
+  children: z.array(z.object({ key: z.string(), name: z.string(), sex: z.enum(['', 'M', 'F']).default(''), birth: date })),
   source: z.string(),
 });
 export type Draft = z.infer<typeof draftSchema>;
-
-const unknown: PartialDate = { precision: 'desconhecida', value: '' };
 
 export const emptyDraft: Draft = {
   step: 0,
   relative: null,
   relation: '',
-  person: { name: '', sex: '', living: '', birth: { precision: 'exata', value: '' }, birthPlace: '', death: unknown, deathPlace: '', occupation: '' },
+  person: { name: '', sex: '', living: '', birth: { precision: 'exata', value: '' }, birthPlace: '', death: UNKNOWN_DATE, deathPlace: '', occupation: '',
+    nickname: '', marriedName: '', baptism: UNKNOWN_DATE, baptismPlace: '', burial: UNKNOWN_DATE, burialPlace: '', familySearchId: '', notes: '' },
   spouseName: '',
+  marriage: UNKNOWN_DATE,
+  marriagePlace: '',
+  ending: '',
+  endingDate: UNKNOWN_DATE,
   children: [],
   source: '',
 };
@@ -61,9 +77,16 @@ export function toSubmission(draft: Draft, extra: Private): unknown {
     kind: 'familia',
     relatedPersonId: draft.relative?.id,
     relation: draft.relation,
-    person: { ...person, living: alive, death: alive ? unknown : person.death, deathPlace: alive ? '' : person.deathPlace },
+    person: { ...person, living: alive, ...(alive && { death: UNKNOWN_DATE, deathPlace: '', burial: UNKNOWN_DATE, burialPlace: '' }) },
     spouseName: draft.spouseName,
-    children: draft.children.map(({ name, birth }) => ({ name, birth })),
+    // Casamento sem cônjuge não se mostra na tela, então também não segue no envio.
+    ...(draft.spouseName.trim() && {
+      marriage: draft.marriage,
+      marriagePlace: draft.marriagePlace,
+      ending: draft.ending,
+      endingDate: draft.ending ? draft.endingDate : UNKNOWN_DATE,
+    }),
+    children: draft.children.map(({ name, sex, birth }) => ({ name, sex, birth })),
     source: draft.source,
     ...extra,
   };
@@ -73,7 +96,7 @@ export function toSubmission(draft: Draft, extra: Private): unknown {
 const STEP_FIELDS = [
   ['relatedPersonId', 'relation'],
   ['person'],
-  ['spouseName', 'children'],
+  ['spouseName', 'marriage', 'marriagePlace', 'ending', 'endingDate', 'children'],
   ['source', 'photo'],
   ['contact', 'consent'],
 ];

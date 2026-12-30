@@ -45,7 +45,7 @@ export function ContactPage() {
           <li>Entrega de dados sobre quem está no site.</li>
         </ul>
         <p>
-          Quer aprender a pesquisar? Visite o <ExternalLink href="http://www.cbg.org.br/novo/">Colégio Brasileiro de Genealogia</ExternalLink>.
+          Quer aprender a pesquisar? Visite o <ExternalLink href="https://cbg.org.br/">Colégio Brasileiro de Genealogia</ExternalLink>.
         </p>
       </details>
       <form

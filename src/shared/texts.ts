@@ -212,7 +212,7 @@ export const SECTIONS = {
       fields: {},
       items: [
         { nome: 'Página da ADVC no Facebook', texto: 'Fotos, avisos e conversa entre parentes.', endereco: 'https://www.facebook.com/groups/402484894423124' },
-        { nome: 'Genealogia das Famílias Sertanejas', texto: 'Outras famílias do sertão de Pernambuco e do Piauí.', endereco: 'https://www.araujo.eti.br/araujo.asp' },
+        { nome: 'Genealogia das Famílias Sertanejas', texto: 'Outras famílias do sertão de Pernambuco e do Piauí.', endereco: 'https://www.genealogiapernambucana.com.br/' },
       ],
     },
   }),

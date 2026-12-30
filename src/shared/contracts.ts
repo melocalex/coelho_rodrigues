@@ -163,6 +163,12 @@ export const partialDateSchema = z.discriminatedUnion('precision', [
   z.object({ precision: z.literal('desconhecida'), value: z.literal('') }),
 ]);
 export type PartialDate = z.infer<typeof partialDateSchema>;
+export const UNKNOWN_DATE: PartialDate = { precision: 'desconhecida', value: '' };
+const familySearchId = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^$|^[A-Z0-9]{4}-[A-Z0-9]{3,4}$/, 'O código tem este formato: LJRP-L7R.');
 
 const personName = z.string().trim().min(3, 'Digite o nome completo.').max(120);
 const shortText = z.string().trim().max(160);
@@ -197,9 +203,22 @@ export const familySubmissionSchema = z.object({
     death: partialDateSchema,
     deathPlace: shortText,
     occupation: shortText,
+    // Daqui para baixo, campos da ficha em Word da ADVC. Têm valor padrão porque são opcionais.
+    nickname: shortText.default(''),
+    marriedName: shortText.default(''),
+    baptism: partialDateSchema.default(UNKNOWN_DATE),
+    baptismPlace: shortText.default(''),
+    burial: partialDateSchema.default(UNKNOWN_DATE),
+    burialPlace: shortText.default(''),
+    familySearchId: familySearchId.default(''),
+    notes: z.string().trim().max(2000).default(''),
   }),
   spouseName: shortText,
-  children: z.array(z.object({ name: personName, birth: partialDateSchema })).max(25),
+  marriage: partialDateSchema.default(UNKNOWN_DATE),
+  marriagePlace: shortText.default(''),
+  ending: z.enum(['', 'separacao', 'divorcio']).default(''),
+  endingDate: partialDateSchema.default(UNKNOWN_DATE),
+  children: z.array(z.object({ name: personName, sex: z.enum(['', 'M', 'F']).default(''), birth: partialDateSchema })).max(25),
   source: z.string().trim().max(1000),
   /** JPEG em data URL, já reduzido no aparelho. */
   photo: z.string().startsWith('data:image/jpeg;base64,').max(PHOTO_MAX_CHARS).nullable(),
@@ -232,6 +251,7 @@ export const membershipSubmissionSchema = z.object({
   kind: z.literal('associacao'),
   city: z.string().trim().min(2, 'Digite a cidade.').max(80),
   state: z.string().trim().min(2, 'Digite o estado ou país.').max(40),
+  family: z.string().trim().max(1000).default(''),
   relatedPersonId: id.nullable(),
   contact: contactSchema,
   consent,

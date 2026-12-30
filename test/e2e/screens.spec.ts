@@ -5,6 +5,9 @@ test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Content Security Policy')) throw new Error(message.text());
+  });
 });
 
 test('achar um parente, dizer “sou eu” e ver o parentesco', async ({ page }, info) => {
@@ -77,11 +80,17 @@ test('incluir uma família, com erro de data, rascunho e foto', async ({ page },
   await page.getByRole('radio', { name: 'Masculino' }).check();
   await page.getByLabel('Nascimento', { exact: true }).fill('05031930');
   await page.getByRole('radio', { name: 'Não', exact: true }).check();
+  await page.getByText('Apelido, batismo, notas e mais').click();
+  await page.getByLabel('Apelido').fill('Zeca');
+  await page.getByLabel('Código no FamilySearch').fill('errado');
   await expect(page.getByRole('alert')).toContainText('mais velho que o próprio pai');
   await shot(page, info, 'formulario-data-impossivel');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: /A pessoa/ })).toBeVisible();
   await page.getByLabel('Nascimento', { exact: true }).fill('05031968');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('O código tem este formato')).toBeVisible();
+  await page.getByLabel('Código no FamilySearch').fill('ljrp-l7r');
   await expect(page.getByRole('alert')).toHaveCount(0);
 
   // O rascunho sobrevive a fechar a página.
@@ -90,7 +99,14 @@ test('incluir uma família, com erro de data, rascunho e foto', async ({ page },
   await expect(page.getByLabel('Nascimento', { exact: true })).toHaveValue('05/03/1968');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
+  await expect(page.getByText('Onde se casaram')).toHaveCount(0);
+  await page.getByLabel('Marido ou esposa').fill('rita de souza');
+  await page.getByLabel('Onde se casaram').fill('Paulistana, Piauí');
+  await page.getByRole('radio', { name: 'Divórcio' }).check();
+  await page.getByLabel('Quando se separaram: o que você sabe').selectOption('Só o ano');
+  await page.getByLabel('Quando se separaram', { exact: true }).fill('1999');
   await page.getByRole('button', { name: 'Adicionar filho ou filha' }).click();
+  await page.getByRole('radio', { name: 'Feminino' }).check();
   await page.getByLabel('Nome', { exact: true }).fill('ana de moura');
   await page.getByLabel('Nascimento', { exact: true }).fill('1995');
   await page.getByRole('button', { name: 'Continuar' }).click();
@@ -102,6 +118,7 @@ test('incluir uma família, com erro de data, rascunho e foto', async ({ page },
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await expect(page.getByText('uma foto')).toBeVisible();
+  await expect(page.getByText('apelido, FamilySearch')).toBeVisible();
   await expect(page.getByText('Ana de Moura')).toBeVisible();
   await page.getByRole('button', { name: 'Enviar' }).click();
   await expect(page.getByText('Marque esta opção para enviar.')).toBeVisible();

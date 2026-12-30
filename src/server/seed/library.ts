@@ -27,6 +27,6 @@ export const libraryFiles = [
     size: 4_701_726,
   },
   { title: 'Modelo para o livro oficial', description: 'Modelo do Word para escrever textos do livro.', fileName: 'Modelo Genealogia.docm', size: 124_785 },
-  { title: 'Formulário de associação', description: 'Planilha antiga. O formulário deste site faz o mesmo.', fileName: 'Formulario Cadastro.xls', size: 128_512 },
+  { title: 'Formulário de associação', description: 'Planilha da ADVC. Pede também CPF, RG e endereço, que o formulário deste site não recolhe.', fileName: 'Formulario Cadastro.xls', size: 128_512 },
   { title: 'Formulário de dados da família', description: 'Modelo do Word para enviar uma família nova.', fileName: 'Formulario Dados Genealogia.dotx', size: 51_291 },
 ].map((file) => ({ ...file, url: BASE + encodeURIComponent(file.fileName) }));

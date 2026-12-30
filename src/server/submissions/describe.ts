@@ -8,8 +8,10 @@ interface Line {
 const LABELS: Record<string, string> = {
   field: 'O que corrigir', suggestion: 'Informação correta',
   relation: 'Parentesco', person: 'Pessoa', name: 'Nome', sex: 'Sexo', living: 'Está viva', birth: 'Nascimento', birthPlace: 'Local de nascimento',
-  death: 'Falecimento', deathPlace: 'Local de falecimento', occupation: 'Profissão', spouseName: 'Cônjuge', children: 'Filho', source: 'Fonte',
-  city: 'Cidade', state: 'Estado ou país', subject: 'Assunto', message: 'Mensagem',
+  death: 'Falecimento', deathPlace: 'Local de falecimento', occupation: 'Profissão', nickname: 'Apelido', marriedName: 'Nome de casada ou casado', baptism: 'Batismo', baptismPlace: 'Local do batismo',
+  burial: 'Sepultamento', burialPlace: 'Local do sepultamento', familySearchId: 'Código no FamilySearch', notes: 'Notas',
+  spouseName: 'Cônjuge', marriage: 'Casamento', marriagePlace: 'Local do casamento', ending: 'Fim da união', endingDate: 'Data da separação', children: 'Filho', source: 'Fonte',
+  city: 'Cidade', state: 'Estado ou país', family: 'Ligação com a família', subject: 'Assunto', message: 'Mensagem',
 };
 /** O Postgres guarda o JSON sem a ordem do formulário. A ordem de leitura é a de LABELS. */
 const ORDER = Object.keys(LABELS);
@@ -17,6 +19,7 @@ const place = (key: string): number => (ORDER.includes(key) ? ORDER.indexOf(key)
 const VALUES: Record<string, Record<string, string>> = {
   relation: { filho: 'Filho ou filha', conjuge: 'Cônjuge', pai: 'Pai', mae: 'Mãe', irmao: 'Irmão ou irmã' },
   sex: { M: 'Masculino', F: 'Feminino' },
+  ending: { separacao: 'Separação', divorcio: 'Divórcio' },
   precision: { exata: '', ano: '', cerca: 'cerca de ', desconhecida: '' },
   field: CORRECTION_FIELDS,
   subject: CONTACT_SUBJECTS,

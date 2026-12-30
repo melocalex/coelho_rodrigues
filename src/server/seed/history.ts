@@ -110,8 +110,9 @@ export const historicPeople = allPeople.map((person) => ({ ...person, ...extra[p
 
 export const unions: Prisma.UnionCreateManyInput[] = [
   { aId: 1, bId: 2, label: 'provavelmente entre 1743 e 1745', place: 'Piauí, Brasil' },
-  { aId: 11853, bId: 11854 },
   { aId: 25481, bId: 25482 },
+  // Os antepassados portugueses: cada pai e mãe da lista forma um casal.
+  ...new Map(portuguese.flatMap(([, , , aId, bId]) => (aId && bId ? [[aId, { aId, bId }] as const] : []))).values(),
 ];
 
 export const evidence: Prisma.EvidenceCreateManyInput[] = [

@@ -57,7 +57,36 @@ export function PersonStep({ draft, set, errors }: StepProps) {
         </>
       )}
       <TextField label="Ocupação (opcional)" value={person.occupation} onChange={(occupation) => setPerson({ occupation })} error={errors['person.occupation']} />
+      <MoreAboutPerson person={person} setPerson={setPerson} errors={errors} />
     </>
+  );
+}
+
+interface MoreProps {
+  person: Draft['person'];
+  setPerson: (change: Partial<Draft['person']>) => void;
+  errors: Errors;
+}
+
+/** O resto da ficha em Word da ADVC. Fechado, para o passo continuar curto. */
+function MoreAboutPerson({ person, setPerson, errors }: MoreProps) {
+  const wrong = ['baptism.value', 'burial.value', 'familySearchId'].some((field) => errors[`person.${field}`]);
+  return (
+    <details open={wrong || undefined}>
+      <summary>Apelido, batismo, notas e mais (opcional)</summary>
+      <TextField label="Apelido" value={person.nickname} onChange={(nickname) => setPerson({ nickname })} error={errors['person.nickname']} />
+      <TextField label="Nome de casada ou casado" value={person.marriedName} onChange={(marriedName) => setPerson({ marriedName })} error={errors['person.marriedName']} />
+      <DateField label="Batismo" value={person.baptism} onChange={(baptism) => setPerson({ baptism })} error={errors['person.baptism.value']} />
+      <TextField label="Onde foi o batismo" value={person.baptismPlace} onChange={(baptismPlace) => setPerson({ baptismPlace })} placeholder="Igreja, cidade" error={errors['person.baptismPlace']} />
+      {person.living === 'nao' && (
+        <>
+          <DateField label="Sepultamento" value={person.burial} onChange={(burial) => setPerson({ burial })} error={errors['person.burial.value']} />
+          <TextField label="Onde foi o sepultamento" value={person.burialPlace} onChange={(burialPlace) => setPerson({ burialPlace })} placeholder="Cemitério, cidade" error={errors['person.burialPlace']} />
+        </>
+      )}
+      <TextField label="Código no FamilySearch" value={person.familySearchId} onChange={(familySearchId) => setPerson({ familySearchId })} placeholder="LJRP-L7R" error={errors['person.familySearchId']} />
+      <TextArea label="Notas sobre a pessoa" max={2000} value={person.notes} onChange={(notes) => setPerson({ notes })} error={errors['person.notes']} />
+    </details>
   );
 }
 
@@ -80,18 +109,30 @@ function Similar({ name }: { name: string }) {
   );
 }
 
+const ENDINGS = { nao: 'Não', separacao: 'Separação', divorcio: 'Divórcio' };
+
 export function FamilyStep({ draft, set, errors }: StepProps) {
   const setChild = (index: number, change: Partial<Draft['children'][number]>) =>
     set({ children: draft.children.map((child, i) => (i === index ? { ...child, ...change } : child)) });
   return (
     <>
       <TextField label="Marido ou esposa (opcional)" value={draft.spouseName} onChange={(spouseName) => set({ spouseName })} onBlur={() => set({ spouseName: tidyName(draft.spouseName) })} error={errors.spouseName} />
+      {draft.spouseName.trim() && (
+        <>
+          <DateField label="Casamento" value={draft.marriage} onChange={(marriage) => set({ marriage })} error={errors['marriage.value']} />
+          <TextField label="Onde se casaram" value={draft.marriagePlace} onChange={(marriagePlace) => set({ marriagePlace })} placeholder="Cidade, estado" error={errors.marriagePlace} />
+          <p className="hint">Sabe mais sobre o marido ou a esposa? Envie outro formulário para ele ou ela.</p>
+          <Choice legend="O casal se separou?" options={ENDINGS} value={draft.ending || 'nao'} onChange={(ending) => set({ ending: ending === 'nao' ? '' : ending })} />
+          {draft.ending && <DateField label="Quando se separaram" value={draft.endingDate} onChange={(endingDate) => set({ endingDate })} error={errors['endingDate.value']} />}
+        </>
+      )}
       <h3>Filhos</h3>
       {draft.children.length === 0 && <p className="hint">Se não teve filhos, ou se você não sabe, siga em frente.</p>}
       {draft.children.map((child, index) => (
         <fieldset className="child" key={child.key}>
           <legend>{index + 1}º filho ou filha</legend>
           <TextField label="Nome" value={child.name} onChange={(name) => setChild(index, { name })} onBlur={() => setChild(index, { name: tidyName(child.name) })} error={errors[`children.${index}.name`]} />
+          <Choice legend="Sexo no registro" options={{ F: 'Feminino', M: 'Masculino' }} value={child.sex} onChange={(sex) => setChild(index, { sex })} />
           <DateField label="Nascimento" value={child.birth} onChange={(birth) => setChild(index, { birth })} error={errors[`children.${index}.birth.value`]} />
           <button type="button" className="linklike" onClick={() => set({ children: draft.children.filter((_, i) => i !== index) })}>
             Tirar da lista
@@ -99,7 +140,7 @@ export function FamilyStep({ draft, set, errors }: StepProps) {
         </fieldset>
       ))}
       {draft.children.length < 25 && (
-        <button type="button" className="button quiet" onClick={() => set({ children: [...draft.children, { key: String(Date.now()), name: '', birth: { precision: 'ano', value: '' } }] })}>
+        <button type="button" className="button quiet" onClick={() => set({ children: [...draft.children, { key: String(Date.now()), name: '', sex: '', birth: { precision: 'ano', value: '' } }] })}>
           Adicionar filho ou filha
         </button>
       )}
@@ -135,12 +176,17 @@ const dateText = ({ precision, value }: Draft['person']['birth']): string => {
 
 export function ReviewStep({ draft, errors, extra, setExtra, goTo }: StepProps & PrivateProps & { goTo: (step: number) => void }) {
   const { person } = draft;
+  const extras = [
+    person.nickname && 'apelido', person.marriedName && 'nome de casada ou casado', (person.baptism.value || person.baptismPlace) && 'batismo',
+    person.living === 'nao' && (person.burial.value || person.burialPlace) && 'sepultamento', person.familySearchId && 'FamilySearch', person.notes && 'notas',
+  ].filter(Boolean);
   const rows: [string, string, number][] = [
     ['Parente', `${draft.relation ? RELATIONS[draft.relation] : ''} de ${draft.relative?.name ?? ''}`, 0],
     ['Nome', person.name, 1],
     ['Nascimento', [dateText(person.birth), person.birthPlace].filter(Boolean).join(', '), 1],
     ...(person.living === 'nao' ? [['Falecimento', [dateText(person.death), person.deathPlace].filter(Boolean).join(', '), 1] as [string, string, number]] : []),
-    ['Casamento', draft.spouseName || 'não informado', 2],
+    ['Mais detalhes', extras.join(', ') || 'nenhum', 1],
+    ['Casamento', [draft.spouseName || 'não informado', draft.spouseName && draft.marriage.value ? dateText(draft.marriage) : ''].filter(Boolean).join(', '), 2],
     ['Filhos', draft.children.map((child) => child.name).join(', ') || 'nenhum informado', 2],
     ['Fonte', draft.source || 'não informada', 3],
     ['Foto', extra.photo ? 'uma foto' : 'nenhuma', 3],
