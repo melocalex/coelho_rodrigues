@@ -1,0 +1,13 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.swcrc
+!prisma.config.ts
+!vite.config.ts
+!vite.bundle.config.ts
+!tsconfig*.json
+!prisma
+!src
+!docker
+src/server/generated

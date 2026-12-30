@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2025", "module": "nodenext", "moduleResolution": "nodenext",
+    "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "skipLibCheck": true,
+    "experimentalDecorators": true, "emitDecoratorMetadata": true, "types": ["node"]
+  },
+  "include": ["src/server", "src/shared", "test", "prisma.config.ts", "playwright.config.ts", "vite.bundle.config.ts"]
+}

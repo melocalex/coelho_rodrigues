@@ -1,0 +1,136 @@
+# Família Coelho Rodrigues — guia único do repositório
+
+Site de genealogia dos descendentes de Valério Coelho Rodrigues, mantido para a ADVC.
+Monólito em TypeScript: NestJS/Fastify, Prisma/Postgres, React/Vite e zod. Um repositório, um
+`package.json`, um processo em produção. Versões: `package.json`.
+
+Este arquivo é a fonte única de arquitetura, convenções e revisão, para pessoas e agentes.
+
+## Como o agente trabalha aqui
+
+1. **Pense antes.** Declare suposições. Se houver dúvida que muda o resultado, pergunte.
+2. **Simplifique.** Faça o mínimo necessário. Sem abstração de uso único nem opção que ninguém pediu.
+3. **Seja cirúrgico.** Toda linha alterada serve à tarefa. Reporte código morto antigo; não o apague.
+4. **Verifique.** Transforme a tarefa em critério testável e itere até passar.
+5. **Não destrua trabalho.** Nada de `git reset --hard`, `git clean -f` ou `push --force` sem pedido.
+6. **Não afirme o que não conferiu.** Se uma ferramenta falhou, diga e rode de novo.
+7. **Pare o laço.** Se a mesma tentativa falhar duas vezes, pare e relate.
+8. **Edite com a ferramenta de edição**, não com `sed -i` ou redirecionamento. Exceção: mudança mecânica em
+   muitos arquivos.
+
+## Escrita
+
+Vale para documentação, commit, pull request e texto da tela.
+
+- Português do Brasil. Preserve acentos, aspas curvas e travessões.
+- Frases de até 20 palavras, com uma ideia cada. Voz ativa. Palavras simples.
+- Use o mesmo termo para a mesma coisa, sempre.
+- Transcrição histórica é citação: nunca corrija a grafia.
+- Não copie em prosa um número que o código já guarda.
+
+## Arquitetura
+
+```text
+src/shared/    contratos zod e regras puras usadas pelos dois lados
+src/server/    API NestJS; em produção também entrega o app web
+  people/  kinship/  records/  submissions/  export/  common/  seed/
+src/web/       app React
+  app/         casca, rotas, cliente da API
+  features/    uma pasta por assunto da tela
+  ui/          peças usadas por mais de uma feature
+prisma/        schema e migrations
+test/e2e/      Playwright contra o monólito compilado
+docker/        partida do contêiner; o Dockerfile e o compose.yaml ficam na raiz
+```
+
+1. A tela chama `/v1/...` por `src/web/app/api.ts`, que valida a resposta com o contrato zod.
+2. Controller valida a entrada com o **mesmo** contrato, chama o service, e o service lê o Prisma.
+3. O servidor devolve erro como `{ error: { code, message } }`. A tela decide pelo `code`.
+
+Regras:
+
+- **Agrupe por feature, não por camada.** Proibidas pastas `controllers/`, `services/` ou `dto/`.
+- **`src/shared` não importa de `server` nem de `web`.** `web` nunca importa de `server`.
+- **Um contrato só.** Mudou um formato? Mude em `src/shared/contracts.ts`. O typecheck mostra os dois lados.
+- `shared/` e `ui/` recebem só o que nenhuma feature possui.
+
+## Invariantes do domínio
+
+- **`Person.id` é o `numPessoa` do site antigo.** `/familia.asp?numPessoa=N` redireciona para `/pessoa/N`.
+  Nunca renumere.
+- **Pessoa viva é protegida no servidor.** Só o nome e os vínculos saem da API. Data, lugar, profissão e
+  notas não saem, nem por busca, aniversário ou exportação. Na dúvida, `living` é `true`.
+- **A exportação GEDCOM não contém nenhuma pessoa viva**, nem o nome.
+- **Fonte divergente aparece.** Não escolha uma data em silêncio: grave as duas em `Evidence`.
+- **Data incerta fica incerta.** “Entre 1745 e 1746” nunca vira uma data exata.
+- **Pessoa fictícia tem `sample: true`** e a tela mostra isso. O banco real não tem nenhuma.
+- **Envio não altera a árvore.** Formulário grava `Submission`; um voluntário confere antes.
+- **Pessoas escravizadas têm nome e registro próprios.** Os registros delas são pesquisáveis como os demais.
+
+## Banco
+
+1. Toda lista tem limite e pagina por cursor.
+2. Nenhuma consulta dentro de laço. Leia em lote com `IN`, join ou CTE recursiva com teto de profundidade.
+3. Transação nunca contém chamada de rede.
+4. Índice em tabela que já tem dados usa `CREATE INDEX CONCURRENTLY`, sozinho na migration.
+5. Consulta nova em tabela grande leva o `EXPLAIN` no pull request.
+
+## Tela
+
+- **Celular primeiro.** Desenhe em 375 px; depois alargue. Nada rola para o lado sem querer.
+- Alvo de toque de 44 px. Campo com letra de 16 px ou mais, senão o iOS dá zoom.
+- Regras `jsx-a11y` ficam em erro. Todo campo tem rótulo; todo erro diz como corrigir.
+- Campo sem dado some da tela. Não mostre “desconhecido” em série.
+- Formulário longo é dividido em passos e guarda rascunho no aparelho. Foto e contato não vão para o rascunho.
+- Ordem renderizada é comportamento. Não a mude por causa do lint.
+
+## Segurança e privacidade
+
+1. Segredo nunca entra no repositório, no log nem na resposta. Nada secreto em `VITE_*`.
+2. Tudo que vai para o navegador é público.
+3. O servidor valida toda entrada de novo. A validação da tela é só conforto.
+4. Dado de contato de quem envia não vai para log e não volta por nenhuma rota pública.
+5. Rota que cria sessão ou acesso é crítica. Ela exige modelo de ameaça, teste negativo e revisão humana.
+6. Nada temporário sem data e dono.
+7. Nunca desligue a verificação de TLS.
+8. Dados bancários da ADVC só entram na tela com pedido escrito da ADVC.
+
+## Procedimento
+
+```bash
+pnpm install --frozen-lockfile
+pnpm prisma:generate
+pnpm db:start && pnpm db:migrate && pnpm db:seed
+pnpm dev          # web em :5173, API em :3000
+pnpm verify       # typecheck + oxlint, sem erro nem aviso
+pnpm test:e2e     # compila e testa o monólito no navegador
+pnpm test:docker  # monta a imagem e testa queda, atualização e cópia de segurança
+```
+
+- `pnpm verify` e `pnpm test:e2e` verdes antes de dizer “pronto”.
+- **Prefira e2e.** Todo cenário e2e deixa uma captura em `test-results/`. Teste unitário só onde o e2e não alcança,
+  e nunca escrito depois do código. Nada de teste que repete a implementação.
+- Correção começa pela reprodução. Não mude um teste só para ele passar.
+- Regra de lint fica em erro. Sem `any`. Supressão só na linha, com o motivo acima dela.
+- Arquivo de produção tem no máximo 500 linhas; mire em 200 a 300.
+- Dependência vulnerável: atualize a dependência direta. Override só com motivo e condição de remoção.
+
+## Toolchain
+
+- `tsc` só confere tipos. SWC compila o servidor (`es2022`, com metadados de decorator); Vite compila a web.
+- Prisma fica na linha 7: `prisma`, `@prisma/client` e `@prisma/adapter-pg` na mesma versão.
+- Import relativo no servidor e em `shared` termina em `.js`.
+
+## Contêiner
+
+- Um contêiner leva o site e o Postgres. O volume `dados` guarda o banco; a imagem não guarda nada.
+- O Postgres não abre porta de rede. O acesso é por `docker compose exec site psql -h /tmp coelho_rodrigues`.
+- `docker/entrypoint.sh` aplica cada pasta de `prisma/migrations` uma vez, dentro de uma transação.
+- A imagem não leva `node_modules`: `vite.bundle.config.ts` junta o servidor e as dependências.
+- Mudou o `Dockerfile`, a partida ou uma migration? Rode `pnpm test:docker`.
+
+## Git
+
+- Commit: `tipo(escopo): resumo em português`, com o tipo em inglês (`feat`, `fix`, `docs`…).
+- Uma branch por mudança (`feat/…`, `fix/…`). Pull request antes da branch principal.
+- Relate com honestidade: o que passou, o que falhou e o que não foi testado.

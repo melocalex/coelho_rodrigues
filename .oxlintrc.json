@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": "off",
+    "typescript/no-explicit-any": "error",
+    "max-lines": ["error", 500],
+    "no-underscore-dangle": ["error", { "allow": ["_count"] }],
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }]
+  },
+  "ignorePatterns": ["src/server/generated", "dist"]
+}

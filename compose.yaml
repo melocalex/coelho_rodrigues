@@ -1,0 +1,17 @@
+services:
+  site:
+    build: .
+    image: coelho-rodrigues
+    restart: unless-stopped
+    # Só este computador acessa. Para publicar, ponha um proxy com HTTPS na frente e use TRUST_PROXY=true.
+    ports: ['127.0.0.1:${PORTA:-8080}:3000']
+    environment:
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes: ['dados:/data']
+    stop_grace_period: 30s
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+# O acervo e os envios ficam aqui e sobrevivem a atualizações. `docker compose down -v` apaga tudo.
+volumes:
+  dados:

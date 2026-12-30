@@ -1,0 +1,130 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/server/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Sex {
+  M
+  F
+}
+
+enum Confidence {
+  CONFIRMADO
+  PROVAVEL
+  INCERTO
+}
+
+enum SubmissionKind {
+  familia
+  correcao
+  associacao
+}
+
+/// O id é o mesmo "numPessoa" do site antigo: os links antigos dependem disso.
+model Person {
+  id             Int      @id
+  name           String
+  nickname       String?
+  /// Nome e apelido sem acento e em minúsculas, para a busca.
+  searchName     String
+  sex            Sex
+  /// Na dúvida, a pessoa está viva: os dados dela ficam ocultos.
+  living         Boolean  @default(true)
+  /// Pessoa fictícia, criada para demonstração.
+  sample         Boolean  @default(false)
+  birthDate      String?
+  birthYear      Int?
+  birthLabel     String?
+  birthPlace     String?
+  deathDate      String?
+  deathYear      Int?
+  deathLabel     String?
+  deathPlace     String?
+  occupation     String?
+  notes          String?
+  familySearchId String?
+  fatherId       Int?
+  motherId       Int?
+  /// Ordem entre irmãos quando a data não decide.
+  birthOrder     Int?
+
+  father           Person?        @relation("father", fields: [fatherId], references: [id])
+  mother           Person?        @relation("mother", fields: [motherId], references: [id])
+  childrenAsFather Person[]       @relation("father")
+  childrenAsMother Person[]       @relation("mother")
+  unionsA          Union[]        @relation("a")
+  unionsB          Union[]        @relation("b")
+  evidence         Evidence[]
+  records          RecordPerson[]
+
+  @@index([fatherId])
+  @@index([motherId])
+  @@index([searchName, id])
+  @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "Person_searchName_trgm_idx")
+}
+
+model Union {
+  aId   Int
+  bId   Int
+  label String?
+  place String?
+  a     Person  @relation("a", fields: [aId], references: [id])
+  b     Person  @relation("b", fields: [bId], references: [id])
+
+  @@id([aId, bId])
+  @@index([bId])
+}
+
+model Evidence {
+  id         Int        @id @default(autoincrement())
+  personId   Int
+  field      String
+  value      String
+  source     String
+  confidence Confidence
+  note       String?
+  person     Person     @relation(fields: [personId], references: [id])
+
+  @@index([personId])
+}
+
+model Record {
+  id            Int            @id
+  title         String
+  kind          String
+  year          Int
+  place         String
+  summary       String
+  transcription String
+  source        String
+  searchText    String
+  people        RecordPerson[]
+}
+
+model RecordPerson {
+  recordId Int
+  personId Int
+  role     String
+  record   Record @relation(fields: [recordId], references: [id])
+  person   Person @relation(fields: [personId], references: [id])
+
+  @@id([recordId, personId])
+  @@index([personId])
+}
+
+model Submission {
+  id        String         @id @default(uuid())
+  protocol  String         @unique
+  kind      SubmissionKind
+  personId  Int?
+  payload   Json
+  warnings  String[]
+  photo     Bytes?
+  createdAt DateTime       @default(now())
+}

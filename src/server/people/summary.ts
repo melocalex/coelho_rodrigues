@@ -1,0 +1,52 @@
+import type { PersonSummary } from '../../shared/contracts.js';
+import type { Prisma } from '../generated/prisma/client.js';
+
+export const summarySelect = {
+  id: true,
+  name: true,
+  nickname: true,
+  sex: true,
+  living: true,
+  sample: true,
+  birthDate: true,
+  birthYear: true,
+  birthLabel: true,
+  birthPlace: true,
+  deathDate: true,
+  deathYear: true,
+  deathLabel: true,
+  _count: { select: { childrenAsFather: true, childrenAsMother: true } },
+} satisfies Prisma.PersonSelect;
+
+export type SummaryRow = Prisma.PersonGetPayload<{ select: typeof summarySelect }>;
+
+function lifespan(row: SummaryRow): string | null {
+  const birth = row.birthLabel ?? row.birthYear?.toString();
+  const death = row.deathLabel ?? row.deathYear?.toString();
+  if (birth && death) return `${birth} – ${death}`;
+  if (birth) return `n. ${birth}`;
+  return death ? `f. ${death}` : null;
+}
+
+/** Única porta de saída de uma pessoa. É aqui que os dados de quem está vivo ficam ocultos. */
+export function toSummary(row: SummaryRow): PersonSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    nickname: row.nickname,
+    sex: row.sex,
+    living: row.living,
+    sample: row.sample,
+    lifespan: row.living ? null : lifespan(row),
+    birthYear: row.living ? null : row.birthYear,
+    birthPlace: row.living ? null : row.birthPlace,
+    childCount: row._count.childrenAsFather + row._count.childrenAsMother,
+  };
+}
+
+/** Ordem entre irmãos: a ordem do acervo, depois o ano, depois o número. */
+export const siblingOrder = [
+  { birthOrder: { sort: 'asc', nulls: 'last' } },
+  { birthYear: { sort: 'asc', nulls: 'last' } },
+  { id: 'asc' },
+] satisfies Prisma.PersonOrderByWithRelationInput[];

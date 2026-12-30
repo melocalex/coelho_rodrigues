@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Testa o contêiner com um projeto e um volume só do teste. Não toca nos dados de quem usa o site.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PORTA=8099
+site=coelho-teste-site-1
+bad=$(mktemp -d)
+c() { docker compose -p coelho-teste "$@" >/dev/null 2>&1; }
+q() { docker exec "$site" psql -h /tmp -d coelho_rodrigues -tAc "$1"; }
+check() { [ "$2" = "$3" ] && echo "ok     $1" || { echo "FALHOU $1: esperava '$3', veio '$2'"; exit 1; }; }
+trap 'c down -v; rm -r "$bad"' EXIT
+back() { # espera o contêiner reiniciar sozinho
+  for _ in $(seq 40); do
+    [ "$(docker inspect -f '{{.RestartCount}}' "$site")" -ge "$1" ] && curl -sf -o /dev/null "http://127.0.0.1:$PORTA/v1/people/1" && return
+    sleep 0.5
+  done
+  echo "FALHOU: o site não voltou"; docker logs --tail 20 "$site"; exit 1
+}
+
+c build
+c down -v
+c up -d --wait
+check 'roda sem ser root' "$(docker exec "$site" id -un)" postgres
+curl -sf -o /dev/null "http://127.0.0.1:$PORTA/v1/submissions" -H 'content-type: application/json' \
+  -d '{"kind":"associacao","city":"Oeiras","state":"PI","relatedPersonId":null,"contact":{"name":"Quem Testa","email":"teste@example.com","phone":""},"consent":true}'
+check 'contato fora do log' "$(docker logs "$site" 2>&1 | grep -c teste@example.com || true)" 0
+
+docker exec "$site" sh -c 'kill -9 $(ps -o pid,args | grep "[n]ode dist" | awk "{print \$1}")'
+back 1
+check 'site morto: volta com os dados' "$(q 'select count(*) from "Submission"')" 1
+docker exec "$site" sh -c 'kill -9 $(head -1 /data/pg/postmaster.pid)'
+back 2
+check 'banco morto: volta com os dados' "$(q 'select count(*) from "Submission"')" 1
+
+c stop
+check 'para em ordem' "$(docker inspect -f '{{.State.ExitCode}}' "$site")" 0
+c down
+echo 'create table sobra (i int); select nao_existe;' > "$bad/migration.sql"
+code=0
+docker run --rm -v coelho-teste_dados:/data -v "$bad:/app/prisma/migrations/29990101000000_ruim:ro" coelho-rodrigues >/dev/null 2>&1 || code=$?
+check 'atualização ruim: site não abre' "$code" 1
+c up -d --wait
+check 'atualização ruim: nada fica pela metade' "$(q "select to_regclass('sobra') is null")" t
+check 'contêiner novo: mesmos dados' "$(q 'select count(*) from "Submission"')" 1
+check 'cópia de segurança completa' "$(docker exec "$site" pg_dump -h /tmp coelho_rodrigues | grep -c 'dump complete')" 1

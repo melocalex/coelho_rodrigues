@@ -1,0 +1,35 @@
+import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ErrorFilter } from './common/errors.js';
+import { PrismaService } from './common/prisma.service.js';
+import { ExportController } from './export/export.controller.js';
+import { KinshipController } from './kinship/kinship.controller.js';
+import { KinshipService } from './kinship/kinship.service.js';
+import { LegacyController } from './legacy.controller.js';
+import { AncestryService } from './people/ancestry.service.js';
+import { PeopleController } from './people/people.controller.js';
+import { PeopleService } from './people/people.service.js';
+import { RecordsController } from './records/records.controller.js';
+import { SubmissionsController } from './submissions/submissions.controller.js';
+
+@Module({
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 240 }])],
+  controllers: [
+    PeopleController,
+    KinshipController,
+    RecordsController,
+    SubmissionsController,
+    ExportController,
+    LegacyController,
+  ],
+  providers: [
+    PrismaService,
+    AncestryService,
+    PeopleService,
+    KinshipService,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: ErrorFilter },
+  ],
+})
+export class AppModule {}
