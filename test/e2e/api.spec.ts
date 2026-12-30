@@ -250,6 +250,7 @@ function family({ birth = { precision: 'ano', value: '1970' }, ...change }: Reco
 test('aniversários do site antigo: quem pode estar vivo não sai do script', async () => {
   const { stdout, stderr } = await promisify(execFile)('node', ['scripts/importar-aniversarios.mjs', '--fonte=test/e2e/aniversarios-antigo.html']);
   expect(stderr).toContain('2 pessoas falecidas. 1 sem falecimento registrado ficaram de fora.');
+  expect(stdout, 'quem perdeu o falecimento sai do banco').toContain('DELETE FROM "OldSiteAnniversary" WHERE id IN (990002);');
   const rows: unknown = JSON.parse(Buffer.from(stdout.match(/decode\('([^']+)'/)?.[1] ?? '', 'base64').toString());
   expect(rows).toEqual([
     { id: 990_001, name: "Falecida (d'Invencao)", lifespan: '1890–1962', birthDate: '1890-12-31', deathDate: '1962-04-05' },

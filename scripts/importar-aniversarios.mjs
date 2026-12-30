@@ -54,6 +54,7 @@ function collect(html) {
     const death = dates.match(/✟([\w-]*)/)?.[1] ?? '';
     if (!death || !name) {
       skipped.add(id);
+      found.delete(id);
       continue;
     }
     const years = [yearOf(birth), yearOf(death)];
@@ -67,12 +68,16 @@ for (let i = 0; i < days; i += 1) {
   for (const kind of file ? [10] : [10, 11]) collect(await load(date, kind));
   if (days > 1) console.error(`${two(date.getUTCDate())}/${two(date.getUTCMonth() + 1)}: ${found.size} pessoas até aqui`);
 }
-if (found.size === 0) throw new Error('Nenhuma pessoa lida. O site da ADVC mudou? Nada foi gravado.');
+if (found.size + skipped.size === 0) throw new Error('Nenhuma pessoa lida. O site da ADVC mudou? Nada foi gravado.');
 console.error(`${found.size} pessoas falecidas. ${skipped.size} sem falecimento registrado ficaram de fora.`);
 
 // O texto vem de fora e vai em base64: nenhum nome consegue virar comando do banco.
+console.log('BEGIN;');
 const data = Buffer.from(JSON.stringify([...found.values()])).toString('base64');
+// Se a ADVC tirou um falecimento lançado por engano, a pessoa pode estar viva: ela sai daqui na mesma transação.
+if (skipped.size > 0) console.log(`DELETE FROM "OldSiteAnniversary" WHERE id IN (${[...skipped].join(', ')});`);
 console.log(`INSERT INTO "OldSiteAnniversary" (id, name, lifespan, "birthDate", "deathDate")
 SELECT id, name, lifespan, "birthDate", "deathDate"
 FROM jsonb_to_recordset(convert_from(decode('${data}', 'base64'), 'UTF8')::jsonb) AS new(id int, name text, lifespan text, "birthDate" text, "deathDate" text)
-ON CONFLICT (id) DO UPDATE SET name = excluded.name, lifespan = excluded.lifespan, "birthDate" = excluded."birthDate", "deathDate" = excluded."deathDate";`);
+ON CONFLICT (id) DO UPDATE SET name = excluded.name, lifespan = excluded.lifespan, "birthDate" = excluded."birthDate", "deathDate" = excluded."deathDate";
+COMMIT;`);
