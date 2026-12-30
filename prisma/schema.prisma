@@ -150,6 +150,16 @@ model Submission {
   @@index([status, createdAt(sort: Desc), id])
 }
 
+/// Aniversário trazido do site da ADVC, só de quem faleceu. O id é o "numPessoa".
+/// Sai quando o acervo da ADVC for importado: a pessoa do acervo já tem preferência na consulta.
+model OldSiteAnniversary {
+  id        Int     @id
+  name      String
+  lifespan  String
+  birthDate String?
+  deathDate String?
+}
+
 /// O que mudou no painel e quando. Nunca guarda nome, contato ou conteúdo.
 model Activity {
   id           Int      @id @default(autoincrement())

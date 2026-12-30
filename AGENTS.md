@@ -82,6 +82,13 @@ Regras:
 - O script deixa de fora a lista de pessoas com resultado de DNA. Resultado de DNA é dado sensível na LGPD.
 - `GET /v1/texts` não leva o livro, para não pesar na abertura de cada página.
 
+## Aniversários
+
+- `/aniversarios` junta o acervo e a tabela `OldSiteAnniversary`. Quem está no acervo vale pelo acervo.
+- `scripts/importar-aniversarios.mjs` lê os dias pedidos no site da ADVC e entrega o SQL. Os dados não entram no repositório.
+- Só entra quem tem falecimento registrado. Quem não tem pode estar vivo, e o script o descarta antes de gravar.
+- Apague a tabela e o script quando o acervo da ADVC for importado.
+
 ## Painel
 
 - A fila de novos começa pelo mais antigo. Depois de `LATE_DAYS` dias, o envio aparece como atrasado.

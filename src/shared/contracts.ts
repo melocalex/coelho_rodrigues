@@ -104,11 +104,23 @@ export const kinshipSchema = z.object({
 export type Kinship = z.infer<typeof kinshipSchema>;
 
 export const anniversariesSchema = z.object({
-  items: z.array(z.object({ person: personSummarySchema, day: z.number(), kind: z.enum(['nascimento', 'falecimento']), year: z.number() })),
+  items: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      lifespan: z.string(),
+      /** Nulo quando a pessoa só está no site da ADVC. */
+      person: personSummarySchema.nullable(),
+      day: z.number(),
+      kind: z.enum(['nascimento', 'falecimento']),
+      year: z.number(),
+    }),
+  ),
   /** Os dias do mês que têm alguém. */
   days: z.array(z.number()),
   next: z.string().nullable(),
 });
+export type Anniversary = z.infer<typeof anniversariesSchema>['items'][number];
 export const anniversaryQuerySchema = z.object({
   month: z.coerce.number().int().min(1).max(12),
   day: z.coerce.number().int().min(1).max(31).optional(),

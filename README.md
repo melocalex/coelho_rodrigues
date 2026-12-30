@@ -42,6 +42,16 @@ docker compose exec -T site cat /data/chave-voluntarios | node scripts/importar-
 
 Depois disso, o texto é editado no painel. Rodar de novo troca o texto pelo do site da ADVC e mantém os resumos.
 
+### Trazer os aniversários
+
+Com a autorização da ADVC, este comando traz os próximos 7 dias. Ele deixa de fora quem não tem falecimento registrado:
+
+```bash
+node scripts/importar-aniversarios.mjs --dias=7 | docker compose exec -T site psql -q -h /tmp coelho_rodrigues
+```
+
+O site da ADVC recebe um pedido por segundo. O ano inteiro (`--dias=366`) leva perto de meia hora.
+
 ## O que já funciona
 
 - Busca por nome sem acento, lugar, profissão e código do FamilySearch.

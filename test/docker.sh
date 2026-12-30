@@ -25,6 +25,11 @@ curl -sf -o /dev/null "http://127.0.0.1:$PORTA/v1/submissions" -H 'content-type:
   -d '{"kind":"associacao","city":"Oeiras","state":"PI","relatedPersonId":null,"contact":{"name":"Quem Testa","email":"teste@example.com","phone":""},"consent":true}'
 check 'contato fora do log' "$(docker logs "$site" 2>&1 | grep -c teste@example.com || true)" 0
 
+node scripts/importar-aniversarios.mjs --fonte=test/e2e/aniversarios-antigo.html 2>/dev/null | docker exec -i "$site" psql -q -h /tmp coelho_rodrigues
+born="$(curl -sf "http://127.0.0.1:$PORTA/v1/anniversaries?month=12&day=31")"
+check 'aniversário do site antigo aparece' "$(grep -c '"id":990001,"kind":"nascimento","name":"Falecida' <<<"$born")" 1
+check 'quem pode estar vivo não aparece' "$(grep -c Sigilosa <<<"$born" || true)" 0
+
 docker exec "$site" sh -c 'kill -9 $(ps -o pid,args | grep "[n]ode dist" | awk "{print \$1}")'
 back 1
 check 'site morto: volta com os dados' "$(q 'select count(*) from "Submission"')" 1

@@ -30,6 +30,8 @@ export class LegacyController {
   @Redirect('/', 301)
   search(@Query('pesquisa') text?: unknown, @Query('op') option?: unknown) {
     if (typeof text !== 'string' || !text) return { url: '/buscar' };
+    const [, day, month] = text.match(/^(\d{2})-(\d{2})$/) ?? [];
+    if (day && month && (option === '10' || option === '11')) return { url: `/aniversarios?dia=${Number(month)}-${Number(day)}` };
     if (/^<D[NF]>$/.test(text) || option === '10' || option === '11') return { url: '/aniversarios' };
     const field = typeof option === 'string' ? FIELDS.get(option) : undefined;
     return { url: `/buscar?${new URLSearchParams({ q: text.slice(0, 80), ...(field && { campo: field }) })}` };

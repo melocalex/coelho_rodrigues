@@ -2,8 +2,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { api, messageOf } from '../../app/api';
 import { MONTHS } from '../../app/months';
-import { PersonLink } from '../../ui/person';
 import { useTitle } from '../../ui/use-title';
+import { AnniversaryList } from './anniversary-list';
 
 const DAY_MS = 86_400_000;
 /** Ano bissexto: 29 de fevereiro também tem página. */
@@ -57,13 +57,7 @@ export function AnniversariesPage() {
       </div>
       {query.isError && <p className="notice error">{messageOf(query.error)}</p>}
       {query.isSuccess && items.length === 0 && <p className="notice">Ninguém do acervo tem data neste dia.</p>}
-      <ul className="people two">
-        {items.map(({ person, kind, year }) => (
-          <li key={`${person.id}-${kind}`}>
-            <PersonLink person={person} label={`${kind === 'nascimento' ? 'Nasceu' : 'Faleceu'} em ${year}`} />
-          </li>
-        ))}
-      </ul>
+      <AnniversaryList items={items} when={({ kind, year }) => `${kind === 'nascimento' ? 'Nasceu' : 'Faleceu'} em ${year}`} />
       {query.hasNextPage && (
         <button type="button" className="button quiet" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
           Mostrar mais

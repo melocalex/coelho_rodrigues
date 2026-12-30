@@ -5,12 +5,12 @@ import { MONTHS } from '../../app/months';
 import { api } from '../../app/api';
 import { useMe, useRecent } from '../../app/stored';
 import { useTexts } from '../../app/texts';
-import { PersonLink } from '../../ui/person';
 import { useTitle } from '../../ui/use-title';
 import { SearchBox } from '../search/search-box';
 import { BookIndex } from '../book/book-index';
 import { Donate } from '../association/donate';
 import { News } from '../association/news';
+import { AnniversaryList } from '../person/anniversary-list';
 import { Flags } from './flags';
 import { Patriarch } from './patriarch';
 
@@ -80,20 +80,20 @@ export function HomePage() {
   );
 }
 
+/** Hoje, se houver alguém. Senão, os primeiros do mês. */
+async function memories(month: number, day: number) {
+  const today = await api.anniversaries(month, day);
+  return today.items.length > 0 ? { title: 'Memória de hoje', items: today.items } : { title: `Memória de ${MONTHS[month - 1]}`, items: (await api.anniversaries(month)).items };
+}
+
 function Anniversaries() {
-  const [month] = useState(() => new Date().getMonth() + 1);
-  const { data } = useQuery({ queryKey: ['anniversaries', month], queryFn: () => api.anniversaries(month) });
+  const [{ month, day }] = useState(() => ({ month: new Date().getMonth() + 1, day: new Date().getDate() }));
+  const { data } = useQuery({ queryKey: ['anniversaries', 'capa', month, day], queryFn: () => memories(month, day) });
   if (!data || data.items.length === 0) return null;
   return (
     <section>
-      <h2>Memória de {MONTHS[month - 1]}</h2>
-      <ul className="people two">
-        {data.items.slice(0, 6).map(({ person, kind, day, year }) => (
-          <li key={`${person.id}-${kind}`}>
-            <PersonLink person={person} label={`${kind === 'nascimento' ? 'Nasceu' : 'Faleceu'} em ${day} de ${MONTHS[month - 1]} de ${year}`} />
-          </li>
-        ))}
-      </ul>
+      <h2>{data.title}</h2>
+      <AnniversaryList items={data.items.slice(0, 6)} when={(item) => `${item.kind === 'nascimento' ? 'Nasceu' : 'Faleceu'} em ${item.day} de ${MONTHS[month - 1]} de ${item.year}`} />
       <p className="actions">
         <Link to="/aniversarios">Ver por dia</Link>
       </p>

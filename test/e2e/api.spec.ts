@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 
 test.describe('privacidade de quem está vivo', () => {
@@ -161,6 +163,7 @@ test('links do site antigo continuam funcionando', async ({ request }) => {
     ['/pesquisa.asp', '/buscar'],
     ['/surname.asp?pesquisa=padre&op=3', '/buscar?q=padre&campo=profissao'],
     ['/surname.asp?pesquisa=%3CDN%3E', '/aniversarios'],
+    ['/surname.asp?pesquisa=31-12&op=10', '/aniversarios?dia=12-31'],
     ['/surname.asp?pesquisa=//evil.example&op=1', '/buscar?q=%2F%2Fevil.example'],
     ['/surname.asp?pesquisa=a&op=constructor', '/buscar?q=a'],
     ['/surname.asp?pesquisa=a&pesquisa=b', '/buscar'],
@@ -243,3 +246,13 @@ function family({ birth = { precision: 'ano', value: '1970' }, ...change }: Reco
     ...change,
   };
 }
+
+test('aniversários do site antigo: quem pode estar vivo não sai do script', async () => {
+  const { stdout, stderr } = await promisify(execFile)('node', ['scripts/importar-aniversarios.mjs', '--fonte=test/e2e/aniversarios-antigo.html']);
+  expect(stderr).toContain('2 pessoas falecidas. 1 sem falecimento registrado ficaram de fora.');
+  const rows: unknown = JSON.parse(Buffer.from(stdout.match(/decode\('([^']+)'/)?.[1] ?? '', 'base64').toString());
+  expect(rows).toEqual([
+    { id: 990_001, name: "Falecida (d'Invencao)", lifespan: '1890–1962', birthDate: '1890-12-31', deathDate: '1962-04-05' },
+    { id: 990_003, name: 'Sem Data', lifespan: 'nasceu em 1901', birthDate: '1901-12-31', deathDate: null },
+  ]);
+});
