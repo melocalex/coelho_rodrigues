@@ -3,6 +3,7 @@ import { loadEnvFile } from 'node:process';
 import { normalize } from '../../shared/text.js';
 import { PrismaService } from '../common/prisma.service.js';
 import { evidence, historicPeople, unions } from './history.js';
+import { libraryFiles } from './library.js';
 import { records } from './records.js';
 import { samplePeople, sampleUnions } from './sample.js';
 
@@ -24,6 +25,7 @@ if ((await prisma.person.count()) > 0) {
 const people = [...historicPeople, ...samplePeople].map((person) => ({
   ...person,
   searchName: normalize(`${person.name} ${person.nickname ?? ''}`),
+  searchPlace: normalize([person.birthPlace, person.deathPlace].filter(Boolean).join(' | ')),
 }));
 
 await prisma.$transaction([
@@ -33,6 +35,9 @@ await prisma.$transaction([
   prisma.union.deleteMany(),
   prisma.submission.deleteMany(),
   prisma.person.deleteMany(),
+  // Os arquivos enviados por voluntários ficam; só os links da lista inicial são refeitos.
+  prisma.libraryFile.deleteMany({ where: { storedAs: null } }),
+  prisma.libraryFile.createMany({ data: libraryFiles }),
   // Um só INSERT: o Postgres confere pai e mãe no fim do comando, então a ordem não importa.
   prisma.person.createMany({ data: people }),
   prisma.union.createMany({ data: [...unions, ...sampleUnions] }),

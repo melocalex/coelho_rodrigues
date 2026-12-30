@@ -1,34 +1,34 @@
 import { createBrowserRouter } from 'react-router';
-import { ContributePage } from '../features/contribute/contribute-page';
-import { CorrectionPage } from '../features/contribute/correction-page';
-import { FamilyFormPage } from '../features/contribute/family-form-page';
-import { MembershipPage } from '../features/contribute/membership-page';
-import { HistoryPage } from '../features/history/history-page';
 import { HomePage } from '../features/home/home-page';
-import { KinshipPage } from '../features/kinship/kinship-page';
 import { PersonPage } from '../features/person/person-page';
-import { RecordPage } from '../features/records/record-page';
-import { RecordsPage } from '../features/records/records-page';
 import { SearchPage } from '../features/search/search-page';
-import { TreePage } from '../features/tree/tree-page';
 import { LostPage, Shell } from './shell';
 
+/** Capa, busca e pessoa vêm no primeiro pacote. As outras telas são baixadas quando abrem. */
 export const router = createBrowserRouter([
   {
     element: <Shell />,
+    hydrateFallbackElement: <p className="page">Abrindo…</p>,
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/buscar', element: <SearchPage /> },
       { path: '/pessoa/:id', element: <PersonPage /> },
-      { path: '/arvore/:id?', element: <TreePage /> },
-      { path: '/parentesco', element: <KinshipPage /> },
-      { path: '/registros', element: <RecordsPage /> },
-      { path: '/registros/:id', element: <RecordPage /> },
-      { path: '/historia', element: <HistoryPage /> },
-      { path: '/participar', element: <ContributePage /> },
-      { path: '/participar/familia', element: <FamilyFormPage /> },
-      { path: '/participar/corrigir/:id', element: <CorrectionPage /> },
-      { path: '/participar/associar', element: <MembershipPage /> },
+      { path: '/arvore/:id?', lazy: async () => ({ Component: (await import('../features/tree/tree-page')).TreePage }) },
+      { path: '/parentesco', lazy: async () => ({ Component: (await import('../features/kinship/kinship-page')).KinshipPage }) },
+      { path: '/registros', lazy: async () => ({ Component: (await import('../features/records/records-page')).RecordsPage }) },
+      { path: '/registros/:id', lazy: async () => ({ Component: (await import('../features/records/record-page')).RecordPage }) },
+      { path: '/historia', lazy: async () => ({ Component: (await import('../features/history/history-page')).HistoryPage }) },
+      { path: '/locais', lazy: async () => ({ Component: (await import('../features/places/places-page')).PlacesPage }) },
+      { path: '/arquivos', lazy: async () => ({ Component: (await import('../features/library/files-page')).FilesPage }) },
+      { path: '/voluntarios', lazy: async () => ({ Component: (await import('../features/library/volunteers-page')).VolunteersPage }) },
+      { path: '/associacao', lazy: async () => ({ Component: (await import('../features/association/association-page')).AssociationPage }) },
+      { path: '/mais', lazy: async () => ({ Component: (await import('../features/help/more-page')).MorePage }) },
+      { path: '/ajuda', lazy: async () => ({ Component: (await import('../features/help/help-page')).HelpPage }) },
+      { path: '/contato', lazy: async () => ({ Component: (await import('../features/contribute/contact-page')).ContactPage }) },
+      { path: '/participar', lazy: async () => ({ Component: (await import('../features/contribute/contribute-page')).ContributePage }) },
+      { path: '/participar/familia', lazy: async () => ({ Component: (await import('../features/contribute/family-form-page')).FamilyFormPage }) },
+      { path: '/participar/corrigir/:id', lazy: async () => ({ Component: (await import('../features/contribute/correction-page')).CorrectionPage }) },
+      { path: '/participar/associar', lazy: async () => ({ Component: (await import('../features/contribute/membership-page')).MembershipPage }) },
       { path: '*', element: <LostPage /> },
     ],
   },

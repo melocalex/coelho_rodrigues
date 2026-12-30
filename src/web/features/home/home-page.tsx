@@ -6,11 +6,15 @@ import { useMe, useRecent } from '../../app/stored';
 import { PersonLink } from '../../ui/person';
 import { useTitle } from '../../ui/use-title';
 import { SearchBox } from '../search/search-box';
-import { Landscape } from './landscape';
+import { Donate } from '../association/donate';
+import { News } from '../association/news';
+import { Flags } from './flags';
+import { Patriarch } from './patriarch';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 const TASKS = [
+  { to: '/arvore/1', title: 'Andar pela árvore', text: 'Abra um galho de cada vez, a partir de Valério.' },
   { to: '/parentesco', title: 'Como somos parentes?', text: 'Escolha duas pessoas e veja o caminho entre elas.' },
   { to: '/registros', title: 'Ler registros antigos', text: 'Batismos e listas do século XVIII, com busca no texto.' },
   { to: '/participar/familia', title: 'Incluir minha família', text: 'Um formulário curto, em cinco passos, no celular.' },
@@ -23,13 +27,14 @@ export function HomePage() {
   return (
     <>
       <section className="hero">
+        <Flags />
         <div className="hero-text">
           <h1>Encontre sua família</h1>
           <p>Descendentes de Valério Coelho Rodrigues e Domiciana Vieira de Carvalho, do Piauí para o mundo.</p>
           <SearchBox />
         </div>
-        <Landscape />
       </section>
+      <Patriarch />
       <div className="page">
         <ul className="tasks">
           {TASKS.map((task) => (
@@ -59,23 +64,15 @@ export function HomePage() {
           </section>
         )}
         <Anniversaries />
-      </div>
-      <section className="story">
-        <div className="page">
-          <h2>Tudo começa em Paço de Sousa</h2>
-          <p>
-            Valério nasceu em 1713, no norte de Portugal. Em 1735 ele já estava no Piauí. Com Domiciana, nascida em Oeiras, teve 16 filhos. O acervo da ADVC reúne hoje mais de 73 mil pessoas. Esta demonstração mostra uma pequena parte.
-          </p>
+        <Donate />
+        <section>
+          <h2>Notícias</h2>
+          <News limit={3} />
           <p className="actions">
-            <Link className="button sun" to="/pessoa/1">
-              Conhecer Valério
-            </Link>
-            <Link className="button ghost" to="/historia">
-              Ler a história
-            </Link>
+            <Link to="/associacao">Mais notícias, doadores e links</Link>
           </p>
-        </div>
-      </section>
+        </section>
+      </div>
     </>
   );
 }

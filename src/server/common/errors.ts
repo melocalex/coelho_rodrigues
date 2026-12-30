@@ -15,6 +15,7 @@ export class AppError extends Error {
 export const notFound = (what: string): AppError => new AppError(404, 'NOT_FOUND', `${what} não existe no acervo.`);
 
 const HTTP_CODES: Record<number, { code: ErrorCode; message: string }> = {
+  401: { code: 'ACCESS_DENIED', message: 'Entre com a chave dos voluntários.' },
   404: { code: 'NOT_FOUND', message: 'Este endereço não existe.' },
   429: { code: 'RATE_LIMITED', message: 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' },
 };

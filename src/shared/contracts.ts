@@ -215,19 +215,76 @@ export const membershipSubmissionSchema = z.object({
   consent,
 });
 
+export const CONTACT_SUBJECTS = {
+  duvida: 'Dúvida',
+  pesquisa: 'Pesquisa da família',
+  patrocinio: 'Patrocinar o site',
+  outro: 'Outro assunto',
+} as const;
+
+export const contactSubmissionSchema = z.object({
+  kind: z.literal('contato'),
+  subject: z.enum(['duvida', 'pesquisa', 'patrocinio', 'outro'], 'Escolha o assunto.'),
+  message: z.string().trim().min(10, 'Escreva sua mensagem.').max(2000),
+  contact: contactSchema,
+  consent,
+});
+
 export const submissionSchema = z.discriminatedUnion('kind', [
   familySubmissionSchema,
   correctionSubmissionSchema,
   membershipSubmissionSchema,
+  contactSubmissionSchema,
 ]);
 export type Submission = z.infer<typeof submissionSchema>;
 export type FamilySubmission = z.infer<typeof familySubmissionSchema>;
 
 export const submissionReceiptSchema = z.object({ protocol: z.string(), warnings: z.array(z.string()) });
 
+// ---------- Lugares ----------
+
+export const placesQuerySchema = z.object({
+  q: z.string().trim().max(80).default(''),
+  limit: z.coerce.number().int().min(1).max(100).default(60),
+});
+export const placesSchema = z.object({
+  items: z.array(z.object({ name: z.string(), people: z.number() })),
+  /** Quantos lugares combinam com a busca, além dos que vieram na lista. */
+  total: z.number(),
+});
+
+// ---------- Arquivos ----------
+
+export const FILE_MAX_BYTES = 60 * 1024 * 1024;
+export const FILE_TYPES = ['pdf', 'doc', 'docx', 'docm', 'dotx', 'xls', 'xlsx', 'odt', 'ods', 'jpg', 'png', 'zip'] as const;
+
+export const fileUploadSchema = z.object({
+  title: z.string().trim().min(3, 'Digite o título.').max(160),
+  description: z.string().trim().max(400).default(''),
+  fileName: z.string().trim().min(3).max(200),
+});
+export const fileChangeSchema = z.object({ published: z.boolean() });
+export const libraryFileSchema = z.object({
+  id: z.number(),
+  title: z.string(),
+  description: z.string(),
+  /** Extensão em minúsculas, como `pdf`. */
+  type: z.string(),
+  size: z.number(),
+  href: z.string(),
+  published: z.boolean(),
+  createdAt: z.string(),
+});
+export type LibraryFile = z.infer<typeof libraryFileSchema>;
+export const libraryListSchema = z.object({ items: z.array(libraryFileSchema) });
+
+export const loginSchema = z.object({ key: z.string().min(1, 'Digite a chave.').max(200) });
+export const sessionSchema = z.object({ volunteer: z.boolean() });
+export const doneSchema = z.object({ done: z.literal(true) });
+
 export const errorSchema = z.object({
   error: z.object({
-    code: z.enum(['VALIDATION_FAILED', 'NOT_FOUND', 'IMPOSSIBLE_DATES', 'RATE_LIMITED', 'INTERNAL']),
+    code: z.enum(['VALIDATION_FAILED', 'NOT_FOUND', 'IMPOSSIBLE_DATES', 'RATE_LIMITED', 'ACCESS_DENIED', 'INTERNAL']),
     message: z.string(),
   }),
 });

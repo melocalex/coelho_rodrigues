@@ -14,12 +14,12 @@ export default defineConfig({
   use: { baseURL: external ?? `http://127.0.0.1:${PORT}`, locale: 'pt-BR', trace: 'retain-on-failure', actionTimeout: 4_000 },
   projects: [
     { name: 'api', testMatch: 'api.spec.ts' },
-    { name: 'celular', testMatch: 'screens.spec.ts', use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },
-    { name: 'computador', testMatch: 'screens.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'celular', testMatch: ['screens.spec.ts', 'more.spec.ts'], use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },
+    { name: 'computador', testMatch: ['screens.spec.ts', 'more.spec.ts'], use: { ...devices['Desktop Chrome'] } },
   ],
   ...(external ? {} : { webServer: {
     command: 'node --env-file=.env dist/src/server/main.js',
-    env: { PORT: String(PORT) },
+    env: { PORT: String(PORT), ACCESS_KEY: 'chave-usada-so-nos-testes', FILES_DIR: 'test-results/arquivos' },
     url: `http://127.0.0.1:${PORT}/v1/people/1`,
   } }),
 });

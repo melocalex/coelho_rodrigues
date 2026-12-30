@@ -1,12 +1,5 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
-
-/** Guarda a captura e confere que a tela não rola para o lado. */
-async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `test-results/telas/${info.project.name}-${name}.png`, fullPage: true });
-  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(extra, `${name} rola para o lado`).toBeLessThanOrEqual(0);
-}
+import { expect, test } from '@playwright/test';
+import { shot } from './shot.js';
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
@@ -34,6 +27,7 @@ test('achar um parente, dizer “sou eu” e ver o parentesco', async ({ page },
 
 test('andar pela árvore nos dois sentidos', async ({ page }, info) => {
   await page.goto('/arvore/1');
+  await page.getByRole('checkbox', { name: 'Ver como lista' }).check();
   await page.getByRole('button', { name: 'Abrir os filhos de José Rodrigues Coelho' }).click();
   await page.getByRole('button', { name: 'Abrir os filhos de Raimundo Coelho do Umbuzeiro' }).click();
   await expect(page.getByRole('link', { name: /Belarmino/ })).toBeVisible();
@@ -140,9 +134,8 @@ test('corrigir a partir de uma pergunta da página', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Obrigado pela correção' })).toBeVisible();
 });
 
-test('história, participar, associar e endereço inexistente', async ({ page }, info) => {
+test('participar, associar e endereço inexistente', async ({ page }, info) => {
   for (const [path, heading, name] of [
-    ['/historia', 'De Paço de Sousa a Paulistana', 'historia'],
     ['/participar', 'Participar', 'participar'],
     ['/participar/associar', 'Associar-se à ADVC', 'associar'],
     ['/nada-aqui', 'Esta página não existe', 'inexistente'],

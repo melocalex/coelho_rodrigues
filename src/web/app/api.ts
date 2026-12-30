@@ -1,14 +1,19 @@
 import type { z } from 'zod';
 import {
   anniversariesSchema,
+  doneSchema,
   errorSchema,
   kinshipSchema,
+  libraryFileSchema,
+  libraryListSchema,
   pedigreeSchema,
   peopleListSchema,
   personDetailSchema,
+  placesSchema,
   recordDetailSchema,
   recordListSchema,
   searchResultSchema,
+  sessionSchema,
   submissionReceiptSchema,
   type ErrorCode,
   type Submission,
@@ -38,6 +43,12 @@ function params(values: Record<string, string | number | undefined>): string {
   return query.toString();
 }
 
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
 export const api = {
   search: (q: string, field: string, cursor?: number, limit?: number) =>
     call(`people?${params({ q, field, cursor, limit })}`, searchResultSchema),
@@ -50,10 +61,18 @@ export const api = {
   records: (q: string, place: string, cursor?: number) =>
     call(`records?${params({ q, place, cursor })}`, recordListSchema),
   record: (id: number) => call(`records/${id}`, recordDetailSchema),
-  submit: (submission: Submission) =>
-    call('submissions', submissionReceiptSchema, {
+  places: (q: string) => call(`places?${params({ q })}`, placesSchema),
+  submit: (submission: Submission) => call('submissions', submissionReceiptSchema, json('POST', submission)),
+  files: () => call('files', libraryListSchema),
+  upload: ({ file, title, description }: { file: File; title: string; description: string }) =>
+    call(`files?${params({ title, description, fileName: file.name })}`, libraryFileSchema, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(submission),
+      headers: { 'content-type': 'application/octet-stream' },
+      body: file,
     }),
+  publishFile: ({ id, published }: { id: number; published: boolean }) => call(`files/${id}`, libraryFileSchema, json('PATCH', { published })),
+  removeFile: (id: number) => call(`files/${id}`, doneSchema, { method: 'DELETE' }),
+  session: () => call('session', sessionSchema),
+  enter: (key: string) => call('session', sessionSchema, json('POST', { key })),
+  leave: () => call('session', sessionSchema, { method: 'DELETE' }),
 };

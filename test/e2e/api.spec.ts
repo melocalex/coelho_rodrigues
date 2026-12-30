@@ -29,6 +29,60 @@ test.describe('privacidade de quem está vivo', () => {
   });
 });
 
+test.describe('quem está vivo não aparece por caminhos laterais', () => {
+  test('irmãos vivos vêm por nome, depois dos falecidos', async ({ request }) => {
+    const { items } = await (await request.get('/v1/people/900015/children')).json();
+    const living = items.filter((person: { living: boolean }) => person.living).map((person: { name: string }) => person.name);
+    expect(living.length).toBeGreaterThan(1);
+    expect(living).toEqual(living.toSorted((a: string, b: string) => a.localeCompare(b, 'pt-BR')));
+    expect(items.slice(-living.length).every((person: { living: boolean }) => person.living)).toBe(true);
+  });
+
+  test('a lista de lugares não conta quem está vivo', async ({ request }) => {
+    const { items } = await (await request.get('/v1/places?limit=100')).json();
+    for (const place of items.slice(0, 5)) {
+      const found = await (await request.get(`/v1/people?field=lugar&limit=50&q=${encodeURIComponent(place.name)}`)).json();
+      expect(found.items.length).toBeGreaterThanOrEqual(Math.min(place.people, 50));
+      expect(found.items.some((person: { living: boolean }) => person.living)).toBe(false);
+    }
+  });
+});
+
+test.describe('área dos voluntários', () => {
+  const upload = '/v1/files?title=Invasao&description=&fileName=a.pdf';
+  const data = Buffer.from('%PDF-1.4');
+  const headers = { 'content-type': 'application/octet-stream' };
+
+  test('sem sessão, ninguém envia, muda ou apaga', async ({ request }) => {
+    const answers = [
+      await request.post(upload, { headers, data }),
+      await request.patch('/v1/files/1', { data: { published: false } }),
+      await request.delete('/v1/files/1'),
+    ];
+    for (const answer of answers) {
+      expect(answer.status()).toBe(401);
+      expect((await answer.json()).error.code).toBe('ACCESS_DENIED');
+    }
+  });
+
+  test('cookie inventado ou vencido não abre a área', async ({ request }) => {
+    const past = String(Date.now() - 1000);
+    const future = String(Date.now() + 1e9);
+    for (const cookie of ['voluntario=', 'voluntario=1', `voluntario=${future}.`, `voluntario=${future}.${'0'.repeat(64)}`, `voluntario=${past}.${'0'.repeat(64)}`]) {
+      expect((await request.post(upload, { headers: { ...headers, cookie }, data })).status(), cookie).toBe(401);
+      expect((await (await request.get('/v1/session', { headers: { cookie } })).json()).volunteer).toBe(false);
+    }
+  });
+
+  test('a sessão é HttpOnly e Strict, e o conteúdo falso é recusado', async ({ request }) => {
+    const enter = await request.post('/v1/session', { data: { key: process.env.ACCESS_KEY ?? 'chave-usada-so-nos-testes' } });
+    expect(enter.headers()['set-cookie']).toMatch(/HttpOnly; SameSite=Strict; Max-Age=28800/);
+    const html = Buffer.from('<script>alert(1)</script>');
+    expect((await request.post(upload, { headers, data: html })).status()).toBe(400);
+    expect((await request.post('/v1/files?title=Teste&fileName=a.html', { headers, data: html })).status()).toBe(400);
+  });
+});
+
 test('links do site antigo continuam funcionando', async ({ request }) => {
   for (const path of ['/familia.asp?numPessoa=760', '/descend.asp?numPessoa=760&ng=3', '/ped5ger.asp?numPessoa=760']) {
     const response = await request.get(path, { maxRedirects: 0 });

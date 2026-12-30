@@ -3,10 +3,10 @@ services:
     build: .
     image: coelho-rodrigues
     restart: unless-stopped
-    # Só este computador acessa. Para publicar, ponha um proxy com HTTPS na frente e use TRUST_PROXY=true.
+    # Só este computador acessa. Para publicar, ponha um proxy com HTTPS na frente e use TRUST_PROXY=1.
     ports: ['127.0.0.1:${PORTA:-8080}:3000']
     environment:
-      TRUST_PROXY: ${TRUST_PROXY:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
     volumes: ['dados:/data']
     stop_grace_period: 30s
     cap_drop: [ALL]

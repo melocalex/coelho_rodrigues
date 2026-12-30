@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AccessController } from './access/access.controller.js';
+import { AccessService } from './access/access.service.js';
 import { ErrorFilter } from './common/errors.js';
 import { PrismaService } from './common/prisma.service.js';
 import { ExportController } from './export/export.controller.js';
@@ -8,8 +10,11 @@ import { KinshipController } from './kinship/kinship.controller.js';
 import { KinshipService } from './kinship/kinship.service.js';
 import { LegacyController } from './legacy.controller.js';
 import { AncestryService } from './people/ancestry.service.js';
+import { FileStore } from './library/file-store.js';
+import { LibraryController } from './library/library.controller.js';
 import { PeopleController } from './people/people.controller.js';
 import { PeopleService } from './people/people.service.js';
+import { PlacesController } from './places/places.controller.js';
 import { RecordsController } from './records/records.controller.js';
 import { SubmissionsController } from './submissions/submissions.controller.js';
 
@@ -22,12 +27,17 @@ import { SubmissionsController } from './submissions/submissions.controller.js';
     SubmissionsController,
     ExportController,
     LegacyController,
+    PlacesController,
+    LibraryController,
+    AccessController,
   ],
   providers: [
     PrismaService,
     AncestryService,
     PeopleService,
     KinshipService,
+    AccessService,
+    FileStore,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],

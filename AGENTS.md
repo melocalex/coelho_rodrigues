@@ -33,7 +33,7 @@ Vale para documentação, commit, pull request e texto da tela.
 ```text
 src/shared/    contratos zod e regras puras usadas pelos dois lados
 src/server/    API NestJS; em produção também entrega o app web
-  people/  kinship/  records/  submissions/  export/  common/  seed/
+  people/  kinship/  records/  places/  library/  submissions/  access/  export/  common/  seed/
 src/web/       app React
   app/         casca, rotas, cliente da API
   features/    uma pasta por assunto da tela
@@ -61,6 +61,7 @@ Regras:
 - **Pessoa viva é protegida no servidor.** Só o nome e os vínculos saem da API. Data, lugar, profissão e
   notas não saem, nem por busca, aniversário ou exportação. Na dúvida, `living` é `true`.
 - **A exportação GEDCOM não contém nenhuma pessoa viva**, nem o nome.
+- **Parente vivo também não vaza de lado.** Casamento, registro e contagem de lugar ligados a pessoa viva não saem.
 - **Fonte divergente aparece.** Não escolha uma data em silêncio: grave as duas em `Evidence`.
 - **Data incerta fica incerta.** “Entre 1745 e 1746” nunca vira uma data exata.
 - **Pessoa fictícia tem `sample: true`** e a tela mostra isso. O banco real não tem nenhuma.
@@ -82,6 +83,8 @@ Regras:
 - Regras `jsx-a11y` ficam em erro. Todo campo tem rótulo; todo erro diz como corrigir.
 - Campo sem dado some da tela. Não mostre “desconhecido” em série.
 - Formulário longo é dividido em passos e guarda rascunho no aparelho. Foto e contato não vão para o rascunho.
+- Link para fora e arquivo abrem em aba nova, com `ui/external-link.tsx`. Navegação interna fica na mesma aba.
+- Ilustração feita com IA é identificada na tela. Foto de documento ajustada oferece a original.
 - Ordem renderizada é comportamento. Não a mude por causa do lint.
 
 ## Segurança e privacidade
@@ -93,7 +96,9 @@ Regras:
 5. Rota que cria sessão ou acesso é crítica. Ela exige modelo de ameaça, teste negativo e revisão humana.
 6. Nada temporário sem data e dono.
 7. Nunca desligue a verificação de TLS.
-8. Dados bancários da ADVC só entram na tela com pedido escrito da ADVC.
+8. Dados bancários da ADVC ficam só em `features/association/association.ts`, iguais aos do site oficial dela.
+9. A única área com acesso é a dos voluntários (`src/server/access`). A chave vem de `ACCESS_KEY` ou de um arquivo.
+10. Arquivo enviado passa por tipo, assinatura e tamanho antes de ser gravado.
 
 ## Procedimento
 
@@ -123,9 +128,10 @@ pnpm test:docker  # monta a imagem e testa queda, atualização e cópia de segu
 
 ## Contêiner
 
-- Um contêiner leva o site e o Postgres. O volume `dados` guarda o banco; a imagem não guarda nada.
+- Um contêiner leva o site e o Postgres. O volume `dados` guarda o banco, os arquivos enviados e a chave dos voluntários; a imagem não guarda nada.
 - O Postgres não abre porta de rede. O acesso é por `docker compose exec site psql -h /tmp coelho_rodrigues`.
 - `docker/entrypoint.sh` aplica cada pasta de `prisma/migrations` uma vez, dentro de uma transação.
+  Ele anota isso em `_container_migrations`. Não rode `prisma migrate deploy` no banco do contêiner.
 - A imagem não leva `node_modules`: `vite.bundle.config.ts` junta o servidor e as dependências.
 - Mudou o `Dockerfile`, a partida ou uma migration? Rode `pnpm test:docker`.
 

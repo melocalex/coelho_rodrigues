@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { ExternalLink } from '../ui/external-link';
 import { Icon, type IconName } from '../ui/icon';
 import { useTitle } from '../ui/use-title';
 import { setMe, useMe } from './stored';
@@ -7,8 +8,8 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Início', icon: 'home' },
   { to: '/buscar', label: 'Buscar', icon: 'search' },
   { to: '/arvore', label: 'Árvore', icon: 'tree' },
-  { to: '/registros', label: 'Registros', icon: 'scroll' },
-  { to: '/participar', label: 'Participar', icon: 'plus' },
+  { to: '/historia', label: 'História', icon: 'scroll' },
+  { to: '/mais', label: 'Mais', icon: 'menu' },
 ];
 
 export function Shell() {
@@ -51,8 +52,14 @@ export function Shell() {
         </p>
         <nav aria-label="Rodapé">
           <Link to="/historia">História</Link>
-          <Link to="/parentesco">Como somos parentes?</Link>
-          <a href="https://www.coelhorodrigues.ong.br/">Site atual da ADVC</a>
+          <Link to="/registros">Registros</Link>
+          <Link to="/locais">Locais</Link>
+          <Link to="/arquivos">Arquivos</Link>
+          <Link to="/associacao">Associação e doações</Link>
+          <Link to="/participar">Participar</Link>
+          <Link to="/ajuda">Ajuda</Link>
+          <Link to="/contato">Fale conosco</Link>
+          <ExternalLink href="https://www.coelhorodrigues.ong.br/">Site atual da ADVC</ExternalLink>
         </nav>
       </footer>
       <ScrollRestoration />

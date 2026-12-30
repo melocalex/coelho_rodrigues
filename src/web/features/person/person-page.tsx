@@ -4,12 +4,14 @@ import { Link, useParams } from 'react-router';
 import type { PersonDetail } from '../../../shared/contracts';
 import { api } from '../../app/api';
 import { remember, setMe, useMe } from '../../app/stored';
+import { ExternalLink } from '../../ui/external-link';
 import { Icon } from '../../ui/icon';
 import { Avatar, Badges, PersonLink } from '../../ui/person';
 import { Loaded } from '../../ui/states';
 import { useTitle } from '../../ui/use-title';
 import { FactList } from './fact-list';
 import { Lineage } from './lineage';
+import { PlaceMap } from './place-map';
 
 export function PersonPage() {
   const id = Number(useParams().id);
@@ -35,7 +37,7 @@ function Profile({ person }: { person: PersonDetail }) {
             <p className="meta">
               <span>Nº {person.id}</span>
               {generation > 1 && <span>{generation}ª geração</span>}
-              {person.familySearchId && <a href={`https://www.familysearch.org/tree/person/details/${person.familySearchId}`}>FamilySearch {person.familySearchId}</a>}
+              {person.familySearchId && <ExternalLink href={`https://www.familysearch.org/tree/person/details/${person.familySearchId}`}>FamilySearch {person.familySearchId}</ExternalLink>}
               <Badges person={person} />
             </p>
           </div>
@@ -50,6 +52,7 @@ function Profile({ person }: { person: PersonDetail }) {
               <p className="notice">Esta pessoa está viva. Por respeito à privacidade, o site mostra só o nome e a família.</p>
             )}
             {person.facts.length > 0 && <FactList facts={person.facts} />}
+            <PlaceMap facts={person.facts} />
             {person.notes && <Notes text={person.notes} />}
             <Hints person={person} />
             <Records records={person.records} />
@@ -75,9 +78,9 @@ function Actions({ person }: { person: PersonDetail }) {
         </Link>
       </li>
       <li>
-        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`}>
+        <ExternalLink href={`https://wa.me/?text=${encodeURIComponent(message)}`}>
           <Icon name="share" /> WhatsApp
-        </a>
+        </ExternalLink>
       </li>
       {me?.id !== person.id && (
         <li>

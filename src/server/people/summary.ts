@@ -44,9 +44,18 @@ export function toSummary(row: SummaryRow): PersonSummary {
   };
 }
 
-/** Ordem entre irmãos: a ordem do acervo, depois o ano, depois o número. */
+/**
+ * Ordem entre irmãos: a ordem do acervo, depois o ano, depois o número.
+ * Quem está vivo vem no fim, por nome: a posição entre irmãos revelaria a idade.
+ */
 export const siblingOrder = [
+  { living: 'asc' },
   { birthOrder: { sort: 'asc', nulls: 'last' } },
   { birthYear: { sort: 'asc', nulls: 'last' } },
   { id: 'asc' },
 ] satisfies Prisma.PersonOrderByWithRelationInput[];
+
+export function hideLivingOrder<T extends { living: boolean; name: string }>(rows: T[]): T[] {
+  const living = rows.filter((row) => row.living).toSorted((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  return [...rows.filter((row) => !row.living), ...living];
+}

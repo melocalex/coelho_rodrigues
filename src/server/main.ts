@@ -14,22 +14,33 @@ const app = await NestFactory.create<NestFastifyApplication>(
     // Cabe uma foto de até 2 MB em base64.
     bodyLimit: 3 * 1024 * 1024,
     // Atrás de um proxy, o limite de pedidos precisa do IP do visitante. Sem proxy, o cabeçalho seria forjável.
-    trustProxy: process.env.TRUST_PROXY === 'true',
+    // O valor é o número de proxies: só o endereço que o último deles anotou vale.
+    trustProxy: (_address, hop) => hop < Number(process.env.TRUST_PROXY ?? 0),
   }),
 );
 const fastify = app.getHttpAdapter().getInstance();
+
+// Envio de arquivo: o corpo chega como fluxo, sem passar inteiro pela memória.
+fastify.addContentTypeParser('application/octet-stream', (_request, payload, done) => done(null, payload));
 
 fastify.addHook('onSend', async (_request, reply) => {
   reply.header('x-content-type-options', 'nosniff');
   reply.header('referrer-policy', 'strict-origin-when-cross-origin');
   reply.header(
     'content-security-policy',
-    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://maps.google.com https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   );
 });
 
 if (existsSync(webRoot)) {
-  await fastify.register(fastifyStatic, { root: webRoot, wildcard: false });
+  await fastify.register(fastifyStatic, {
+    root: webRoot,
+    wildcard: false,
+    preCompressed: true,
+    // O nome em /assets muda quando o conteúdo muda. O resto é conferido a cada visita.
+    setHeaders: (reply, path) =>
+      void reply.header('cache-control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'),
+  });
   // Rota de tela (/pessoa/1) recebe o app; rota de API desconhecida recebe 404 em JSON.
   fastify.get('/*', (request, reply) => {
     if (request.url.startsWith('/v1/') || request.url.startsWith('/assets/'))

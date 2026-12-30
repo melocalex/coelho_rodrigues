@@ -12,6 +12,12 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
   initdb -A trust -E UTF8 --locale=C >/dev/null
 fi
 
+# Chave da área dos voluntários, sorteada uma vez. Ela não vai para o log.
+export ACCESS_KEY_FILE=/data/chave-voluntarios FILES_DIR=/data/arquivos
+if [ ! -s "$ACCESS_KEY_FILE" ]; then
+  (umask 077; head -c 18 /dev/urandom | base64 | tr '+/' '-_' > "$ACCESS_KEY_FILE")
+fi
+
 postgres -c listen_addresses= -c unix_socket_directories=/tmp -c shared_buffers=32MB -c log_min_messages=warning &
 db=$!
 site=

@@ -4,6 +4,7 @@ import { api } from '../../app/api';
 import { PersonLink } from '../../ui/person';
 import { Loaded } from '../../ui/states';
 import { useTitle } from '../../ui/use-title';
+import { DocumentPhoto } from './document-photo';
 
 export function RecordPage() {
   const id = Number(useParams().id);
@@ -24,6 +25,7 @@ export function RecordPage() {
             <div>
               <h2>Em resumo</h2>
               <p>{record.summary}</p>
+              <DocumentPhoto recordId={record.id} title={record.title} />
               <h2>Texto original</h2>
               <blockquote className="document">{record.transcription}</blockquote>
               <p className="hint">{record.source}</p>

@@ -21,7 +21,7 @@ export class SubmissionsController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async create(@Body() body: unknown) {
     const input = parse(submissionSchema, body);
-    const personId = input.kind === 'correcao' ? input.personId : input.relatedPersonId;
+    const personId = personOf(input);
     const relative = await this.relative(personId);
     const warnings = input.kind === 'familia' ? dateWarnings(input, relative?.birthYear ?? null) : [];
     const { payload, photo } = split(input);
@@ -39,6 +39,11 @@ export class SubmissionsController {
     // O aviso volta para quem envia. Usar o ano de alguém vivo o revelaria.
     return person.living ? { birthYear: null } : person;
   }
+}
+
+function personOf(input: Submission): number | null {
+  if (input.kind === 'contato') return null;
+  return input.kind === 'correcao' ? input.personId : input.relatedPersonId;
 }
 
 function dateWarnings(input: FamilySubmission, birthYear: number | null): string[] {

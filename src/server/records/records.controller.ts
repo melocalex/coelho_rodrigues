@@ -6,6 +6,8 @@ import { parse } from '../common/parse.js';
 import { PrismaService } from '../common/prisma.service.js';
 import { summarySelect, toSummary } from '../people/summary.js';
 
+/** Registro ligado a alguém vivo não aparece: o texto traria data e lugar dessa pessoa. */
+const visible = { people: { none: { person: { living: true } } } } as const;
 const listSelect = { id: true, title: true, kind: true, year: true, place: true, summary: true } as const;
 
 @Controller('v1/records')
@@ -20,6 +22,7 @@ export class RecordsController {
     const [rows, places] = await Promise.all([
       this.prisma.record.findMany({
         where: {
+          ...visible,
           AND: words.map((word) => ({ searchText: { contains: word } })),
           ...(query.place ? { place: query.place } : {}),
         },
@@ -28,7 +31,7 @@ export class RecordsController {
         take: query.limit + 1,
         ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
       }),
-      this.prisma.record.findMany({ distinct: ['place'], select: { place: true }, orderBy: { place: 'asc' }, take: 50 }),
+      this.prisma.record.findMany({ where: visible, distinct: ['place'], select: { place: true }, orderBy: { place: 'asc' }, take: 50 }),
     ]);
     const page = rows.slice(0, query.limit);
     return {
@@ -40,8 +43,8 @@ export class RecordsController {
 
   @Get(':id')
   async detail(@Param('id', ParseIntPipe) id: number) {
-    const row = await this.prisma.record.findUnique({
-      where: { id },
+    const row = await this.prisma.record.findFirst({
+      where: { id, ...visible },
       select: {
         ...listSelect,
         transcription: true,

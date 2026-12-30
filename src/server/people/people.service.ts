@@ -12,7 +12,7 @@ import { notFound } from '../common/errors.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { AncestryService, pathDown } from './ancestry.service.js';
-import { siblingOrder, summarySelect, toSummary } from './summary.js';
+import { hideLivingOrder, siblingOrder, summarySelect, toSummary } from './summary.js';
 
 type SearchQuery = z.output<typeof searchQuerySchema>;
 
@@ -64,7 +64,7 @@ export class PeopleService {
       orderBy: siblingOrder,
       take: 60,
     });
-    return rows.map(toSummary);
+    return hideLivingOrder(rows).map(toSummary);
   }
 
   /** Datas do mês, só de quem já faleceu. */
@@ -106,7 +106,7 @@ export class PeopleService {
       families,
       lineage: lineageIds.flatMap((id) => lineage.get(id) ?? []),
       hints: row.living ? [] : hints(row),
-      records: row.records.map(({ role, record }) => ({
+      records: (row.living ? [] : row.records).map(({ role, record }) => ({
         role,
         id: record.id,
         title: record.title,
@@ -129,7 +129,7 @@ export class PeopleService {
       orderBy: siblingOrder,
       take: 60,
     });
-    return rows.map(toSummary);
+    return hideLivingOrder(rows).map(toSummary);
   }
 
   /** Uma família por cônjuge, com os filhos daquele casal. */
@@ -150,7 +150,7 @@ export class PeopleService {
       const label = [union.label, union.place].filter(Boolean).join(', ');
       groups.set(spouse.id, { spouse: toSummary(spouse), label: hidden ? null : label || null, children: [] });
     }
-    for (const child of children) {
+    for (const child of hideLivingOrder(children)) {
       const otherId = child.fatherId === row.id ? child.motherId : child.fatherId;
       const key = groups.has(otherId) ? otherId : null;
       const group = groups.get(key) ?? { spouse: null, label: null, children: [] };
@@ -169,7 +169,7 @@ function searchWhere({ q, field }: SearchQuery): Prisma.PersonWhereInput {
   }
   // Fora do nome, a busca ignora quem está vivo: achar alguém pelo lugar já revelaria o lugar.
   const contains = { contains: q, mode: 'insensitive' as const };
-  if (field === 'lugar') return { living: false, OR: [{ birthPlace: contains }, { deathPlace: contains }] };
+  if (field === 'lugar') return { living: false, searchPlace: { contains: normalize(q) } };
   if (field === 'profissao') return { living: false, occupation: contains };
   return { living: false, familySearchId: { equals: q, mode: 'insensitive' } };
 }
@@ -196,7 +196,10 @@ function facts(row: DetailRow): PersonDetail['facts'] {
     { field: 'casamento', label: 'Casamento', value: null, place: null },
     { field: 'profissao', label: 'Ocupação', value: row.occupation, place: null },
   ];
+  // A data do casamento também é do cônjuge: se ele está vivo, ela não sai.
+  const spouseLives = row.unionsA.some((union) => union.b.living) || row.unionsB.some((union) => union.a.living);
   return all
+    .filter((fact) => fact.field !== 'casamento' || !spouseLives)
     .map((fact) => ({ ...fact, evidence: evidenceFor(row, fact.field) }))
     .filter((fact) => fact.value || fact.place || fact.evidence.length > 0);
 }
