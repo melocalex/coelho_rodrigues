@@ -151,7 +151,7 @@ model Submission {
 }
 
 /// Aniversário trazido do site da ADVC, só de quem faleceu. O id é o "numPessoa".
-/// Sai quando o acervo da ADVC for importado: a pessoa do acervo já tem preferência na consulta.
+/// Temporária: sai na importação do acervo da ADVC. Dono e prazo em AGENTS.md, seção Aniversários.
 model OldSiteAnniversary {
   id        Int     @id
   name      String

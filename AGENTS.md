@@ -87,7 +87,7 @@ Regras:
 - `/aniversarios` junta o acervo e a tabela `OldSiteAnniversary`. Quem está no acervo vale pelo acervo.
 - `scripts/importar-aniversarios.mjs` lê os dias pedidos no site da ADVC e entrega o SQL. Os dados não entram no repositório.
 - Só entra quem tem falecimento registrado. Quem não tem pode estar vivo, e o script o descarta antes de gravar.
-- Apague a tabela e o script quando o acervo da ADVC for importado.
+- A tabela e o script são temporários. Dono: quem importar o acervo da ADVC, que os apaga junto. Reveja até 30/06/2027.
 
 ## Painel
 
