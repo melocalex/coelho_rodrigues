@@ -17,6 +17,8 @@ const LAST = 77_000;
 const PAUSE_MS = 150;
 const SLOW_MS = 5000;
 const REST_MS = 10_000;
+/** Às vezes a resposta deles nunca chega. A ficha normal leva menos de 5 s. */
+const TIMEOUT_MS = 30_000;
 const MAX_WAIT_MS = 10 * 60_000;
 
 const root = option('pasta');
@@ -108,7 +110,7 @@ async function collect() {
 async function download(id, mustStop) {
   for (let failures = 0; !mustStop(); ) {
     try {
-      const response = await fetch(SITE + id, { signal: AbortSignal.timeout(60_000) });
+      const response = await fetch(SITE + id, { signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (!response.ok) throw new Error(`resposta ${response.status}`);
       const bytes = Buffer.from(await response.arrayBuffer());
       const html = decode(bytes);
@@ -117,7 +119,7 @@ async function download(id, mustStop) {
       return bytes;
     } catch (error) {
       failures += 1;
-      const wait = Math.min(15_000 * failures, MAX_WAIT_MS);
+      const wait = Math.min(5000 * 2 ** (failures - 1), MAX_WAIT_MS);
       say(`${id}: ${error.message}. Nova tentativa em ${wait / 1000} s.`);
       for (let waited = 0; waited < wait && !mustStop(); waited += 1000) await pause(1000);
     }
